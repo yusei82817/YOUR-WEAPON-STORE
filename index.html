@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<title>IRON &amp; EMBER | Opening</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;500;600&display=swap');
+:root{color-scheme:dark;--gold:#d6a45d;--ivory:#e9dfca}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050609;color:var(--ivory)}
+body{font-family:"Noto Serif JP",serif}
+#renderCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 28%,rgba(0,0,0,.35) 72%,rgba(0,0,0,.9) 130%);z-index:2}
+#grain{position:fixed;inset:-50%;pointer-events:none;z-index:3;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.24'/%3E%3C/svg%3E");animation:grain .22s steps(2) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(2%,-1%)}50%{transform:translate(-1%,2%)}75%{transform:translate(1%,1%)}100%{transform:translate(-2%,-1%)}}
+#ui{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+#startScreen{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:18px;transition:opacity 1.2s ease}
+.eyebrow{font:500 10px Cinzel,serif;letter-spacing:.55em;color:#c69b61;text-transform:uppercase}
+#startTitle{font:500 clamp(36px,7vw,82px) Cinzel,serif;letter-spacing:.12em;color:#ead8b8;text-shadow:0 0 24px #c65b26,0 2px 4px #000;margin:0;text-align:center}
+#startSub{font-size:11px;letter-spacing:.35em;color:#9b8d79;margin-top:-10px}
+button{font:500 12px Cinzel,serif;letter-spacing:.35em;color:#f0dfc2;background:linear-gradient(180deg,rgba(91,55,32,.62),rgba(23,17,15,.82));border:1px solid rgba(207,157,91,.7);padding:15px 42px;cursor:pointer;box-shadow:0 0 28px #9b451e22,inset 0 0 18px #e5a45b12;transition:.25s}
+button:hover{border-color:#f2c17b;box-shadow:0 0 34px #d36a2b55,inset 0 0 24px #e5a45b22;letter-spacing:.48em}
+#hint{font:10px Cinzel,serif;letter-spacing:.18em;color:#82796e}
+#subtitle{position:absolute;bottom:12%;width:min(90vw,1000px);text-align:center;font-size:clamp(14px,2vw,21px);line-height:2;letter-spacing:.12em;color:#f0e5d2;text-shadow:0 2px 12px #000,0 0 22px #000;opacity:0;transform:translateY(12px);transition:opacity 1.1s ease,transform 1.1s ease}
+#subtitle.show{opacity:1;transform:translateY(0)}
+#logo{position:absolute;top:15%;text-align:center;opacity:0;transform:translateY(16px) scale(.97);transition:opacity 2.1s ease,transform 2.1s ease;text-shadow:0 0 12px #ff9d4a,0 0 36px #c65b26,0 3px 8px #000}
+#logo.show{opacity:1;transform:translateY(0) scale(1)}
+#logo .name{font:500 clamp(34px,6vw,76px) Cinzel,serif;letter-spacing:.16em;color:#f3dfbb}
+#logo .tag{margin-top:12px;font:10px Cinzel,serif;letter-spacing:.5em;color:#d3a66d}
+#skip{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));pointer-events:auto;padding:10px 17px;font-size:10px;letter-spacing:.2em;opacity:0;transition:opacity .8s}
+#skip.visible{opacity:.8}
+#skip:hover{opacity:1}
+#fade{position:fixed;inset:0;background:#020204;z-index:10;opacity:1;pointer-events:none;transition:opacity 1.8s ease}
+#fade.out{opacity:0}
+#fade.toGame{opacity:1;transition-duration:1.4s}
+#status{position:absolute;left:26px;bottom:25px;font:9px Cinzel,serif;letter-spacing:.22em;color:#8b7860;opacity:.65}
+@media(max-width:600px){#logo{top:12%}#subtitle{bottom:16%;padding:0 8px}#startTitle{letter-spacing:.06em}#startSub{letter-spacing:.2em}}
+</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+</head>
+<body>
+<canvas id="renderCanvas" aria-label="IRON & EMBER cinematic forge opening"></canvas>
+<div id="shade"></div><div id="grain"></div>
+<div id="ui">
+  <div id="startScreen">
+    <div class="eyebrow">A TALE OF IRON AND FIRE</div>
+    <h1 id="startTitle">IRON &amp; EMBER</h1>
+    <div id="startSub">灰燼の鍛冶屋</div>
+    <button id="startButton" type="button">START</button>
+    <div id="hint">HEADPHONES RECOMMENDED</div>
+  </div>
+  <div id="logo"><div class="name">IRON &amp; EMBER</div><div class="tag">FORGE YOUR DESTINY</div></div>
+  <div id="subtitle" aria-live="polite"></div>
+  <button id="skip" type="button">SKIP&nbsp; &gt;&gt;</button>
+  <div id="status">THE FORGE IS WAITING</div>
+</div>
+<div id="fade"></div>
+<audio id="opAudio" src="./op_assets/opv1.mp3" preload="auto"></audio>
+<script>
+(() => {
+"use strict";
+const canvas=document.getElementById("renderCanvas");
+const audio=document.getElementById("opAudio");
+const startScreen=document.getElementById("startScreen");
+const startButton=document.getElementById("startButton");
+const skipButton=document.getElementById("skip");
+const subtitle=document.getElementById("subtitle");
+const logo=document.getElementById("logo");
+const fade=document.getElementById("fade");
+const status=document.getElementById("status");
+let engine,scene,camera,started=false,completed=false,audioReady=false,audioFailed=false;
+let startClock=0,lastProgress=0, fallbackDuration=38, audioStartedAt=0;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const V=(x,y,z)=>new BABYLON.Vector3(x,y,z);
+
+audio.addEventListener("canplaythrough",()=>{audioReady=true;});
+audio.addEventListener("error",()=>{audioFailed=true;status.textContent="AUDIO UNAVAILABLE · CONTINUING SILENTLY";});
+audio.addEventListener("loadedmetadata",()=>{if(Number.isFinite(audio.duration)&&audio.duration>5)fallbackDuration=audio.duration;});
+
+function mat(name,color,rough=.8,metal=0,emissive=null){
+ const m=new BABYLON.PBRMaterial(name,scene);
+ m.albedoColor=BABYLON.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;
+ if(emissive){m.emissiveColor=BABYLON.Color3.FromHexString(emissive);}
+ return m;
+}
+function box(name,pos,scale,material){
+ const m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);
+ m.position=V(...pos);m.material=material;return m;
+}
+function cylinder(name,pos,diameter,height,material,tess=32){
+ const m=BABYLON.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:tess},scene);
+ m.position=V(...pos);m.material=material;return m;
+}
+function makeScene(){
+ engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
+ scene=new BABYLON.Scene(engine);
+ scene.clearColor=new BABYLON.Color4(.008,.011,.019,1);
+ scene.ambientColor=new BABYLON.Color3(.025,.035,.06);
+ scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.026;scene.fogColor=new BABYLON.Color3(.025,.028,.04);
+ camera=new BABYLON.ArcRotateCamera("cinematicCamera",-Math.PI/2,1.16,12,V(0,1.4,0),scene);
+ camera.fov=.72;camera.minZ=.1;camera.maxZ=90;camera.lowerRadiusLimit=5;camera.upperRadiusLimit=22;
+ camera.attachControl(canvas,false);
+
+ const stone=mat("black basalt","#292b30",.94,0);
+ const stoneLight=mat("cut stone","#414047",.9,0);
+ const iron=mat("forged iron","#34383e",.32,.88);
+ const ironEdge=mat("worn steel","#74777a",.24,.92);
+ const wood=mat("charred oak","#211914",.92,0);
+ const coal=mat("ember coal","#3c1710",.9,0,"#d52e08");
+ const floor=mat("soot floor","#11151b",.98,0);
+ const brass=mat("old brass","#79532d",.36,.72);
+ const glow=mat("forge glow","#ff5a13",.3,0,"#ff4b0b");
+ const hot=mat("white hot steel","#ffb15a",.24,.68,"#ff5a12");
+ const wall=box("rear wall",[0,3,-5],[18,7,.7],stone);wall.material=stone;
+ box("left wall",[-8.7,3,0],[.7,7,11],stone);
+ box("right wall",[8.7,3,0],[.7,7,11],stone);
+ box("stone floor",[0,-.18,0],[18,.35,14],floor);
+ // Forge body and arched fire mouth, assembled from masonry primitives.
+ box("forge plinth",[0,.55,-3.8],[4.8,1.1,2.2],stoneLight);
+ box("forge left pier",[-1.75,2,-3.8],[1.1,2.3,1.8],stone);
+ box("forge right pier",[1.75,2,-3.8],[1.1,2.3,1.8],stone);
+ box("forge lintel",[0,3.05,-3.8],[4.6,.9,1.8],stoneLight);
+ box("firebox shadow",[0,1.75,-2.82],[2.5,1.4,.12],wood);
+ for(let i=0;i<7;i++){
+  const b=box("glowing coal "+i,[-.9+i*.3,.95+Math.random()*.12,-2.62],[.34,.18,.26],i%2?coal:glow);
+  b.rotation.z=(Math.random()-.5)*.6;
+ }
+ for(let i=0;i<4;i++){
+  box("chimney block "+i,[0,3.7+i*.55,-4.2],[2.1-i*.18,.58,1.4],stone);
+ }
+ // Individual rough stone blocks around the forge.
+ for(let row=0;row<3;row++)for(let col=0;col<5;col++){
+  const x=-2.35+col*.95+(row%2)*.18;
+  if(Math.abs(x)<1.35&&row===1)continue;
+  const brick=box("masonry "+row+" "+col,[x,.55+row*.48,-2.55],[.86,.4,.38],row%2?stone:stoneLight);
+  brick.rotation.y=(Math.random()-.5)*.035;
+ }
+ // Anvil: horn, waist, heel, and heavy base.
+ box("anvil base",[0,.23,.15],[2.25,.42,1.25],wood);
+ const anvilBase=box("anvil foot",[0,.58,.15],[1.75,.32,.95],iron);
+ const waist=box("anvil waist",[0,.98,.15],[1.05,.58,.68],iron);waist.rotation.z=.025;
+ const face=box("anvil face",[0,1.34,.15],[2.05,.22,.95],ironEdge);
+ const horn=BABYLON.MeshBuilder.CreateCylinder("anvil horn",{diameterTop:.06,diameterBottom:.58,height:1.05,tessellation:32},scene);
+ horn.rotation.z=Math.PI/2;horn.position=V(1.45,1.34,.15);horn.material=ironEdge;
+ const heel=box("anvil heel",[-1.38,1.34,.15],[.75,.22,.95],ironEdge);
+ // Rivets and worn surface details.
+ for(let x of [-.78,.78])for(let z of [-.18,.48])cylinder("anvil rivet",[x,.76,z],.1,.04,brass,16);
+ // Sword rests diagonally on the anvil. Blade glow cools over the timeline.
+ const swordRoot=new BABYLON.TransformNode("hero sword",scene);
+ swordRoot.position=V(-.05,1.5,.12);swordRoot.rotation.y=-.2;swordRoot.rotation.z=-.05;
+ const blade=BABYLON.MeshBuilder.CreateBox("red hot blade",{width:.32,height:2.65,depth:.12},scene);
+ blade.parent=swordRoot;blade.position=V(0,1.38,0);blade.rotation.z=-.06;blade.material=hot;
+ const fuller=box("blade fuller",[0,2.78,.068],[.045,2.05,.018],glow);fuller.parent=swordRoot;
+ const guard=box("sword crossguard",[0,.08,0],[1.05,.16,.22],brass);guard.parent=swordRoot;guard.rotation.z=-.08;
+ const grip=cylinder("leather grip",[0,-.48,0],.18,.8,wood,12);grip.parent=swordRoot;
+ const pommel=cylinder("pommel",[0,-.91,0],.3,.22,brass,20);pommel.parent=swordRoot;
+ // The blade lies along its length; rotate the whole assembly onto the anvil.
+ swordRoot.rotation.z=Math.PI/2-.08;swordRoot.rotation.y=.08;
+ // Workbench, tools, barrels, chains and distant silhouettes.
+ box("workbench top",[-4,.95,1.5],[3.2,.25,1.6],wood);
+ for(let x of [-5.2,-2.8])for(let z of [.95,2.05])box("bench leg",[x,.43,z],[.22,1,.22],wood);
+ for(let i=0;i<3;i++){const tool=cylinder("smith tool "+i,[-4.5+i*.5,1.16,1.35],.08,1.45,ironEdge,12);tool.rotation.z=.5+i*.2;}
+ for(let i=0;i<3;i++){const barrel=cylinder("coal barrel "+i,[5,.55,-1+i*1.5],.9,1.1,wood,16);barrel.rotation.z=.02;}
+ // Hanging chains.
+ for(let side of [-1,1]){
+  for(let i=0;i<9;i++){
+   const link=cylinder("chain link",[side*5.5,4.6-i*.25,-1.5],.075,.2,iron,10);link.rotation.x=Math.PI/2;
+  }
+  box("hanging beam",[side*5.5,4.9,-1.5],[.14,.14,2.1],wood);
+ }
+ // Lighting: cool ambient fill, warm furnace and hot steel.
+ const hemi=new BABYLON.HemisphericLight("cold ambient",V(0,1,0),scene);
+ hemi.intensity=.28;hemi.diffuse=new BABYLON.Color3(.28,.36,.55);hemi.groundColor=new BABYLON.Color3(.015,.012,.01);
+ const fire=new BABYLON.PointLight("forge fire",V(0,1.7,-2.2),scene);
+ fire.diffuse=new BABYLON.Color3(1,.22,.055);fire.intensity=5.5;fire.range=11;
+ const swordLight=new BABYLON.PointLight("blade light",V(0,2,0),scene);
+ swordLight.diffuse=new BABYLON.Color3(1,.25,.07);swordLight.intensity=2.4;swordLight.range=7;
+ const rim=new BABYLON.SpotLight("cold rim",V(-5,6,4),V(.5,-1,-.6),1.25,18,scene);
+ rim.diffuse=new BABYLON.Color3(.2,.31,.55);rim.intensity=1.4;
+ // Flames and drifting embers.
+ const flame=new BABYLON.ParticleSystem("forge flames",700,scene);
+ flame.particleTexture=new BABYLON.Texture("https://assets.babylonjs.com/textures/flare.png",scene);
+ flame.emitter=V(0,1.25,-2.52);flame.minEmitBox=V(-.85,0,-.12);flame.maxEmitBox=V(.85,.2,.12);
+ flame.color1=new BABYLON.Color4(1,.24,.025,1);flame.color2=new BABYLON.Color4(1,.72,.16,.85);flame.colorDead=new BABYLON.Color4(.22,.035,.005,0);
+ flame.minSize=.12;flame.maxSize=.48;flame.minLifeTime=.3;flame.maxLifeTime=1.2;flame.emitRate=180;
+ flame.direction1=V(-.25,2,-.12);flame.direction2=V(.25,3,.12);flame.minEmitPower=.3;flame.maxEmitPower=1.15;flame.updateSpeed=.012;flame.start();
+ const embers=new BABYLON.ParticleSystem("floating embers",1100,scene);
+ embers.particleTexture=new BABYLON.Texture("https://assets.babylonjs.com/textures/flare.png",scene);
+ embers.emitter=V(0,1.1,-2.4);embers.minEmitBox=V(-1.35,0,-.3);embers.maxEmitBox=V(1.35,.3,.3);
+ embers.color1=new BABYLON.Color4(1,.32,.05,1);embers.color2=new BABYLON.Color4(1,.75,.32,.9);embers.colorDead=new BABYLON.Color4(.3,.06,.01,0);
+ embers.minSize=.025;embers.maxSize=.095;embers.minLifeTime=2.5;embers.maxLifeTime=7;embers.emitRate=85;
+ embers.direction1=V(-.4,.4,-.2);embers.direction2=V(.4,1.5,.2);embers.minEmitPower=.12;embers.maxEmitPower=.55;embers.gravity=V(0,.12,0);embers.updateSpeed=.008;embers.start();
+ // Volumetric-feeling smoke from layered translucent dark spheres.
+ const smokeMat=new BABYLON.StandardMaterial("smoke material",scene);smokeMat.diffuseColor=new BABYLON.Color3(.18,.19,.22);smokeMat.emissiveColor=new BABYLON.Color3(.025,.025,.03);smokeMat.alpha=.09;
+ const smoke=[];
+ for(let i=0;i<12;i++){const s=BABYLON.MeshBuilder.CreateSphere("smoke "+i,{diameter:1.4,segments:8},scene);s.material=smokeMat;s.position=V((Math.random()-.5)*1.1,2.8+i*.45,-3.9);s.scaling=V(.6+Math.random()*.6,.8+Math.random(),.5);smoke.push({mesh:s,phase:Math.random()*6});}
+ // Cinematic post-processing.
+ const pipeline=new BABYLON.DefaultRenderingPipeline("cinematic pipeline",true,scene,[camera]);
+ pipeline.fxaaEnabled=true;pipeline.samples=4;
+ pipeline.bloomEnabled=true;pipeline.bloomThreshold=.55;pipeline.bloomWeight=.65;pipeline.bloomKernel=64;pipeline.bloomScale=.5;
+ pipeline.imageProcessingEnabled=true;pipeline.imageProcessing.toneMappingEnabled=true;
+ pipeline.imageProcessing.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+ pipeline.imageProcessing.exposure=1.15;pipeline.imageProcessing.contrast=1.35;
+ pipeline.imageProcessing.vignetteEnabled=true;pipeline.imageProcessing.vignetteWeight=2.2;pipeline.imageProcessing.vignetteStretch=0;pipeline.imageProcessing.vignetteColor=new BABYLON.Color4(0,0,0,0);
+ pipeline.depthOfFieldEnabled=true;pipeline.depthOfFieldBlurLevel=BABYLON.DepthOfFieldEffectBlurLevel.High;
+ pipeline.depthOfField.focalLength=150;pipeline.depthOfField.fStop=2.2;pipeline.depthOfField.focusDistance=2400;
+ scene.onBeforeRenderObservable.add(()=>{
+  const t=performance.now()*.001;
+  fire.intensity=5.1+Math.sin(t*8)*.45+Math.sin(t*13)*.18;
+  swordLight.intensity=2.1+Math.sin(t*5)*.2;
+  smoke.forEach(o=>{o.mesh.position.y=2.8+((t*.22+o.phase)%6);o.mesh.position.x=Math.sin(t*.35+o.phase)*.5;o.mesh.scaling.x=.6+Math.sin(t*.4+o.phase)*.18;});
+ });
+ scene.metadata={blade,hot,glow,fire,swordLight,smoke};
+ engine.runRenderLoop(()=>{if(scene)scene.render();});
+ window.addEventListener("resize",()=>engine.resize());
+}
+function cameraAt(progress){
+ const p=clamp(progress);
+ const keys=[
+  {p:0,alpha:-1.18,beta:1.15,r:8.6,target:V(0,1.7,-2.5)},
+  {p:.28,alpha:-1.42,beta:1.23,r:11.8,target:V(0,1.6,-1.8)},
+  {p:.56,alpha:-2.0,beta:1.04,r:8.4,target:V(0,1.4,.1)},
+  {p:.78,alpha:-2.85,beta:.72,r:12.8,target:V(0,1.5,-.3)},
+  {p:1,alpha:-4.2,beta:1.08,r:16.5,target:V(0,1.7,-.5)}
+ ];
+ let a=keys[0],b=keys[keys.length-1];
+ for(let i=0;i<keys.length-1;i++)if(p>=keys[i].p&&p<=keys[i+1].p){a=keys[i];b=keys[i+1];break;}
+ const q=smooth((p-a.p)/(b.p-a.p||1));
+ camera.alpha=lerp(a.alpha,b.alpha,q);camera.beta=lerp(a.beta,b.beta,q);camera.radius=lerp(a.r,b.r,q);
+ camera.setTarget(V(lerp(a.target.x,b.target.x,q),lerp(a.target.y,b.target.y,q),lerp(a.target.z,b.target.z,q)));
+}
+function showSubtitle(text){subtitle.textContent=text;subtitle.classList.add("show");}
+function hideSubtitle(){subtitle.classList.remove("show");}
+function timeline(p){
+ cameraAt(p);
+ const {blade,hot,glow,fire,swordLight}=scene.metadata;
+ // The glowing steel cools from near-white to deep red over the narration.
+ const heat=1-smooth((p-.08)/.72);
+ const r=lerp(.25,1,heat),g=lerp(.025,.42,heat),b=lerp(.008,.12,heat);
+ hot.emissiveColor=new BABYLON.Color3(r,g,b);
+ hot.albedoColor=new BABYLON.Color3(lerp(.16,.95,heat),lerp(.025,.38,heat),lerp(.012,.16,heat));
+ glow.emissiveColor=new BABYLON.Color3(lerp(.12,1,heat),lerp(.012,.2,heat),.005);
+ swordLight.intensity=1.1+heat*2.7;
+ const captions=[
+  {at:.055,to:.31,text:"鋼と影が交錯するこの世界で……すべての刃に物語が宿る。"},
+  {at:.36,to:.68,text:"炉の熱気の中へと足を踏み入れよ。鉄を鍛え、金床の響きに耳を澄ませ――"},
+  {at:.72,to:.97,text:"戦う者たちの運命を形作るのだ。ようこそ、IRON & EMBERへ。"}
+ ];
+ const current=captions.find(c=>p>=c.at&&p<c.to);
+ if(current){if(subtitle.textContent!==current.text)showSubtitle(current.text);}else hideSubtitle();
+ if(p>.69)logo.classList.add("show");else logo.classList.remove("show");
+ if(p>.02)skipButton.classList.add("visible");
+ status.textContent=audioFailed?"SILENT CINEMATIC MODE":"FORGED IN FIRE · TEMPERED IN SHADOW";
+}
+function onOpComplete(){
+ if(completed)return;completed=true;
+ hideSubtitle();logo.classList.remove("show");skipButton.classList.remove("visible");
+ fade.classList.add("toGame");
+ setTimeout(()=>{window.location.href="./game.html";},1450);
+}
+window.onOpComplete=onOpComplete;
+function getProgress(){
+ if(!started)return 0;
+ if(!audioFailed&&Number.isFinite(audio.duration)&&audio.duration>0&&!audio.paused){
+  return clamp(audio.currentTime/audio.duration);
+ }
+ return clamp((performance.now()-startClock)/(fallbackDuration*1000));
+}
+function frame(){
+ if(!started||completed)return;
+ const p=getProgress();lastProgress=p;timeline(p);
+ if((!audioFailed&&audio.ended)||p>=1)onOpComplete();
+ requestAnimationFrame(frame);
+}
+async function startOp(){
+ if(started||completed)return;started=true;
+ startButton.disabled=true;startScreen.style.opacity="0";
+ setTimeout(()=>{startScreen.style.display="none";},1300);
+ fade.classList.add("out");
+ startClock=performance.now();audioStartedAt=startClock;
+ try{
+  audio.currentTime=0;
+  const playPromise=audio.play();
+  if(playPromise&&typeof playPromise.then==="function")await playPromise;
+  audioFailed=false;
+ }catch(err){
+  audioFailed=true;
+  status.textContent="SILENT CINEMATIC MODE";
+  if(!Number.isFinite(audio.duration)||audio.duration<5)fallbackDuration=38;
+ }
+ timeline(0);requestAnimationFrame(frame);
+}
+startButton.addEventListener("click",startOp);
+skipButton.addEventListener("click",onOpComplete);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&started&&!completed&&audio&&!audio.paused)audio.pause();else if(!document.hidden&&started&&!completed&&!audioFailed)audio.play().catch(()=>{audioFailed=true;});});
+try{makeScene();}catch(error){console.error("Babylon scene initialization failed:",error);status.textContent="3D INITIALIZATION FAILED · CONTINUE";canvas.style.background="radial-gradient(circle at 50% 45%,#6b2815,#08090d 65%)";}
+window.addEventListener("load",()=>{setTimeout(()=>{fade.classList.add("out");},250);});
+})();
+</script>
+</body>
+</html>
