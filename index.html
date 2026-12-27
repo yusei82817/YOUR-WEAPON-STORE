@@ -258,11 +258,26 @@ function timeline(p){
  hot.albedoColor=new BABYLON.Color3(lerp(.16,.95,heat),lerp(.025,.38,heat),lerp(.012,.16,heat));
  glow.emissiveColor=new BABYLON.Color3(lerp(.12,1,heat),lerp(.012,.2,heat),.005);
  swordLight.intensity=1.1+heat*2.7;
- const captions=[
-  {at:.055,to:.31,text:"鋼と影が交錯するこの世界で……すべての刃に物語が宿る。"},
-  {at:.36,to:.68,text:"炉の熱気の中へと足を踏み入れよ。鉄を鍛え、金床の響きに耳を澄ませ――"},
-  {at:.72,to:.97,text:"戦う者たちの運命を形作るのだ。ようこそ、IRON & EMBERへ。"}
+ const introEnd=introDuration/(introDuration+(Number.isFinite(audio.duration)&&audio.duration>5?audio.duration:17));
+ const introLines=[
+  "遥か昔……大いなる王国は、刃の切っ先によって興り、そして滅びた。",
+  "大陸全土で戦火が吹き荒れ、後に残されたのは灰と砕けた鎧だけだった。",
+  "今、脆い平和は風前の灯火となり……闇の囁きが再び影の中で蠢き始めている。",
+  "兵士たちは錆びた槍を研ぎ、冒険者たちは栄光を求めて酒場の門に集う。",
+  "だが、いかなる英雄も、素手で闇を打ち払うことはできない。",
+  "すべての勝利の裏に、すべての伝説の裏には……名もなき名工の静かなる力がある。",
+  "静かな町の片隅で、ひとつの炉が再び赤々と灯り始める。",
+  "パチパチと爆ぜる炎の音に耳を澄ませよ……新たな物語が、今幕を開けるのだから。"
  ];
+ const captions=introLines.map((text,i)=>({
+  at:introEnd*(i/8)+.008,
+  to:introEnd*((i+1)/8)-.006,
+  text
+ })).concat([
+  {at:introEnd+.025,to:introEnd+(1-introEnd)*.34,text:"鋼と影が交錯するこの世界で……すべての刃に物語が宿る。"},
+  {at:introEnd+(1-introEnd)*.38,to:introEnd+(1-introEnd)*.7,text:"炉の熱気の中へと足を踏み入れよ。鉄を鍛え、金床の響きに耳を澄ませ――"},
+  {at:introEnd+(1-introEnd)*.74,to:.985,text:"戦う者たちの運命を形作るのだ。ようこそ、IRON & EMBERへ。"}
+ ]);
  const current=captions.find(c=>p>=c.at&&p<c.to);
  if(current){if(subtitle.textContent!==current.text)showSubtitle(current.text);}else hideSubtitle();
  if(p>.69)logo.classList.add("show");else logo.classList.remove("show");
