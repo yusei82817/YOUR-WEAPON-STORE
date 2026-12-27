@@ -285,14 +285,121 @@ function frame(){
 }
 function playStudioImpact(){
  try{
-  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-  const ctx=new C(),now=ctx.currentTime;
-  const master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.42,now+.025);master.gain.exponentialRampToValueAtTime(.0001,now+3.1);master.connect(ctx.destination);
-  const low=ctx.createOscillator(),lowGain=ctx.createGain();low.type="sine";low.frequency.setValueAtTime(78,now);low.frequency.exponentialRampToValueAtTime(42,now+1.8);lowGain.gain.setValueAtTime(.8,now);lowGain.gain.exponentialRampToValueAtTime(.0001,now+2.3);low.connect(lowGain);lowGain.connect(master);low.start(now);low.stop(now+2.4);
-  const bell=ctx.createOscillator(),bellGain=ctx.createGain();bell.type="triangle";bell.frequency.setValueAtTime(1320,now+.04);bell.frequency.exponentialRampToValueAtTime(880,now+1.4);bellGain.gain.setValueAtTime(.0001,now);bellGain.gain.setValueAtTime(.55,now+.045);bellGain.gain.exponentialRampToValueAtTime(.0001,now+2.6);bell.connect(bellGain);bellGain.connect(master);bell.start(now+.04);bell.stop(now+2.7);
-  const shimmer=ctx.createOscillator(),sg=ctx.createGain();shimmer.type="sine";shimmer.frequency.setValueAtTime(2640,now+.06);sg.gain.setValueAtTime(.0001,now);sg.gain.setValueAtTime(.13,now+.06);sg.gain.exponentialRampToValueAtTime(.0001,now+1.35);shimmer.connect(sg);sg.connect(master);shimmer.start(now+.06);shimmer.stop(now+1.4);
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return;
+  const ctx=new AudioCtx();
+  const now=ctx.currentTime;
+  const duration=3.05;
+
+  // 全レイヤーをリバーブへ送り、最終段のコンプレッサーでまとめる。
+  const master=ctx.createGain();
+  master.gain.setValueAtTime(.72,now);
+  const compressor=ctx.createDynamicsCompressor();
+  compressor.threshold.setValueAtTime(-18,now);
+  compressor.knee.setValueAtTime(20,now);
+  compressor.ratio.setValueAtTime(4,now);
+  compressor.attack.setValueAtTime(.003,now);
+  compressor.release.setValueAtTime(.32,now);
+  const limiter=ctx.createGain();
+  limiter.gain.setValueAtTime(.82,now);
+  master.connect(compressor);
+  compressor.connect(limiter);
+  limiter.connect(ctx.destination);
+
+  // 石造りの工房を想定した、左右に広がるノイズ減衰型インパルス応答。
+  const convolver=ctx.createConvolver();
+  const irLength=Math.floor(ctx.sampleRate*2.8);
+  const impulse=ctx.createBuffer(2,irLength,ctx.sampleRate);
+  for(let channel=0;channel<2;channel++){
+   const data=impulse.getChannelData(channel);
+   for(let i=0;i<irLength;i++){
+    const t=i/irLength;
+    const envelope=Math.pow(1-t,3.8);
+    const early=(i<Math.floor(ctx.sampleRate*.075))?1.0:.42;
+    data[i]=(Math.random()*2-1)*envelope*early*(channel===0?1:.88);
+   }
+  }
+  convolver.buffer=impulse;
+  const wet=ctx.createGain();
+  wet.gain.setValueAtTime(.34,now);
+  const dry=ctx.createGain();
+  dry.gain.setValueAtTime(.88,now);
+  master.connect(dry);
+  dry.connect(compressor);
+  master.connect(convolver);
+  convolver.connect(wet);
+  wet.connect(compressor);
+
+  // Layer 1: サブベース。sine + triangle を重ね、冒頭でA2からA1へ落とす。
+  function makeSub(type,gainValue,detune){
+   const osc=ctx.createOscillator();
+   const gain=ctx.createGain();
+   osc.type=type;
+   osc.detune.setValueAtTime(detune,now);
+   osc.frequency.setValueAtTime(110,now);
+   osc.frequency.exponentialRampToValueAtTime(55,now+.15);
+   osc.frequency.setValueAtTime(55,now+.15);
+   gain.gain.setValueAtTime(.0001,now);
+   gain.gain.exponentialRampToValueAtTime(gainValue,now+.018);
+   gain.gain.setValueAtTime(gainValue,now+.15);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+2.65);
+   osc.connect(gain);gain.connect(master);
+   osc.start(now);osc.stop(now+2.7);
+  }
+  makeSub("sine",.72,0);
+  makeSub("triangle",.22,-7);
+
+  // Layer 2: 金床の非整数倍音。高域は短く、中域880Hzは長い余韻。
+  const partials=[
+   {hz:880,level:.24,decay:2.55,delay:0},
+   {hz:1318.5,level:.19,decay:1.45,delay:.008},
+   {hz:1760,level:.14,decay:.95,delay:.014},
+   {hz:2489,level:.105,decay:.8,delay:.02}
+  ];
+  partials.forEach((partial,index)=>{
+   const osc=ctx.createOscillator();
+   const gain=ctx.createGain();
+   const pan=ctx.createStereoPanner();
+   osc.type="sine";
+   osc.frequency.setValueAtTime(partial.hz,now+partial.delay);
+   // ごく小さなピッチ揺れで、機械的なビープ音を避ける。
+   osc.detune.setValueAtTime(index%2===0?-2.5:2.5,now+partial.delay);
+   gain.gain.setValueAtTime(.0001,now);
+   gain.gain.setValueAtTime(partial.level,now+partial.delay+.005);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+partial.decay);
+   pan.pan.setValueAtTime(index%2===0?-.22:.22,now);
+   osc.connect(gain);gain.connect(pan);pan.connect(master);
+   osc.start(now+partial.delay);
+   osc.stop(now+partial.decay+.04);
+  });
+
+  // Layer 3: ごく短い初期反射を左右にずらし、残響の広がりを補強。
+  [-1,1].forEach((side,index)=>{
+   const delay=ctx.createDelay(.25);
+   const feedback=ctx.createGain();
+   const pan=ctx.createStereoPanner();
+   const send=ctx.createGain();
+   delay.delayTime.setValueAtTime(index===0?.115:.163,now);
+   feedback.gain.setValueAtTime(.16,now);
+   send.gain.setValueAtTime(.16,now);
+   pan.pan.setValueAtTime(side*.82,now);
+   // 金属倍音の一部をディレイへ送り、反復は少量に抑える。
+   const tap=ctx.createOscillator();
+   const tapGain=ctx.createGain();
+   tap.type="sine";tap.frequency.setValueAtTime(880,now+.035);
+   tapGain.gain.setValueAtTime(.0001,now);
+   tapGain.gain.setValueAtTime(.075,now+.04);
+   tapGain.gain.exponentialRampToValueAtTime(.0001,now+1.6);
+   tap.connect(tapGain);tapGain.connect(delay);
+   delay.connect(feedback);feedback.connect(delay);
+   delay.connect(send);send.connect(pan);pan.connect(master);
+   tap.start(now+.035);tap.stop(now+1.65);
+  });
+
+  // AudioContext の生成直後に suspend 状態となる実装への対処。
+  if(ctx.state==="suspended")ctx.resume().catch(()=>{});
   setTimeout(()=>ctx.close().catch(()=>{}),3600);
- }catch(e){console.warn("Studio audio unavailable",e);}
+ }catch(error){console.warn("Studio audio unavailable",error);}
 }
 async function startOp(){
  if(started||completed)return;started=true;
