@@ -36,7 +36,7 @@ button:hover{border-color:#f2c17b;box-shadow:0 0 34px #d36a2b55,inset 0 0 24px #
 #fade{position:fixed;inset:0;background:#020204;z-index:10;opacity:1;pointer-events:none;transition:opacity 1.8s ease}
 #fade.out{opacity:0}
 #fade.toGame{opacity:1;transition-duration:1.4s}
-#studioSplash{position:fixed;inset:0;z-index:7;background:#020204;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;visibility:hidden;transform:scale(1);transition:opacity .85s ease,visibility .85s ease,transform 3.5s ease;pointer-events:none}#studioSplash.show{opacity:1;visibility:visible;transform:scale(1.03)}#studioName{position:relative;font:500 clamp(32px,6vw,68px) Cinzel,serif;letter-spacing:.075em;color:#e8e1d2;text-shadow:0 0 22px #d5b77a44;overflow:hidden}#studioName:after{content:"";position:absolute;inset:-20% auto -20% -55%;width:32%;background:linear-gradient(90deg,transparent,rgba(255,239,199,.85),transparent);transform:skewX(-20deg);opacity:0}#studioSplash.show #studioName:after{opacity:1;animation:metalSweep 1.35s .35s ease-out forwards}@keyframes metalSweep{from{left:-55%}to{left:135%}}#studioPresents{margin-top:15px;font:10px Cinzel,serif;letter-spacing:.62em;color:#a99a7d;padding-left:.62em}
+#studioSplash{position:fixed;inset:0;z-index:4;background:#020204;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;visibility:hidden;transform:scale(1);transition:opacity .85s ease,visibility .85s ease,transform 3.5s ease;pointer-events:none}#studioSplash.show{opacity:1;visibility:visible;transform:scale(1.03)}#studioName{position:relative;font:500 clamp(32px,6vw,68px) Cinzel,serif;letter-spacing:.075em;color:#e8e1d2;text-shadow:0 0 22px #d5b77a44;overflow:hidden}#studioName:after{content:"";position:absolute;inset:-20% auto -20% -55%;width:32%;background:linear-gradient(90deg,transparent,rgba(255,239,199,.85),transparent);transform:skewX(-20deg);opacity:0}#studioSplash.show #studioName:after{opacity:1;animation:metalSweep 1.35s .35s ease-out forwards}@keyframes metalSweep{from{left:-55%}to{left:135%}}#studioPresents{margin-top:15px;font:10px Cinzel,serif;letter-spacing:.62em;color:#a99a7d;padding-left:.62em}
 #status{position:absolute;left:26px;bottom:25px;font:9px Cinzel,serif;letter-spacing:.22em;color:#8b7860;opacity:.65}
 @media(max-width:600px){#logo{top:12%}#subtitle{bottom:16%;padding:0 8px}#startTitle{letter-spacing:.06em}#startSub{letter-spacing:.2em}}
 </style>
@@ -302,7 +302,7 @@ async function startOp(){
  skipButton.classList.add("visible");
  fade.classList.add("out");
  studioSplash.classList.add("show");playStudioImpact();
- await new Promise(resolve=>setTimeout(resolve,3500));
+ await new Promise(resolve=>setTimeout(resolve,2650));
  if(completed)return;
  studioSplash.classList.remove("show");
  await new Promise(resolve=>setTimeout(resolve,850));
