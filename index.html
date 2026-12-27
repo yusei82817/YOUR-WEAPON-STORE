@@ -20,6 +20,7 @@ body{font-family:"Noto Serif JP",serif}
 .eyebrow{font:500 10px Cinzel,serif;letter-spacing:.55em;color:#c69b61;text-transform:uppercase}
 #startTitle{font:500 clamp(36px,7vw,82px) Cinzel,serif;letter-spacing:.12em;color:#ead8b8;text-shadow:0 0 24px #c65b26,0 2px 4px #000;margin:0;text-align:center}
 #startSub{font-size:11px;letter-spacing:.35em;color:#9b8d79;margin-top:-10px}
+#enterGameButton{position:fixed;left:50%;top:50%;z-index:12;transform:translate(-50%,-42%);opacity:0;pointer-events:none;transition:opacity 1s ease,transform 1s ease}#enterGameButton.visible{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
 button{font:500 12px Cinzel,serif;letter-spacing:.35em;color:#f0dfc2;background:linear-gradient(180deg,rgba(91,55,32,.62),rgba(23,17,15,.82));border:1px solid rgba(207,157,91,.7);padding:15px 42px;cursor:pointer;box-shadow:0 0 28px #9b451e22,inset 0 0 18px #e5a45b12;transition:.25s}
 button:hover{border-color:#f2c17b;box-shadow:0 0 34px #d36a2b55,inset 0 0 24px #e5a45b22;letter-spacing:.48em}
 #hint{font:10px Cinzel,serif;letter-spacing:.18em;color:#82796e}
@@ -48,12 +49,13 @@ button:hover{border-color:#f2c17b;box-shadow:0 0 34px #d36a2b55,inset 0 0 24px #
     <div class="eyebrow">A TALE OF IRON AND FIRE</div>
     <h1 id="startTitle">IRON &amp; EMBER</h1>
     <div id="startSub">灰燼の鍛冶屋</div>
-    <button id="startButton" type="button">START</button>
+    <button id="startButton" type="button">全画面表示</button>
     <div id="hint">HEADPHONES RECOMMENDED</div>
   </div>
   <div id="logo"><div class="name">IRON &amp; EMBER</div><div class="tag">FORGE YOUR DESTINY</div></div>
   <div id="subtitle" aria-live="polite"></div>
   <button id="skip" type="button">SKIP&nbsp; &gt;&gt;</button>
+  <button id="enterGameButton" type="button">START</button>
   <div id="status">THE FORGE IS WAITING</div>
 </div>
 <div id="fade"></div>
@@ -65,6 +67,7 @@ const canvas=document.getElementById("renderCanvas");
 const audio=document.getElementById("opAudio");
 const startScreen=document.getElementById("startScreen");
 const startButton=document.getElementById("startButton");
+const enterGameButton=document.getElementById("enterGameButton");
 const skipButton=document.getElementById("skip");
 const subtitle=document.getElementById("subtitle");
 const logo=document.getElementById("logo");
@@ -260,7 +263,7 @@ function onOpComplete(){
  if(completed)return;completed=true;
  hideSubtitle();logo.classList.remove("show");skipButton.classList.remove("visible");
  fade.classList.add("toGame");
- setTimeout(()=>{window.location.href="./game.html";},1450);
+ setTimeout(()=>{fade.classList.remove("toGame");enterGameButton.classList.add("visible");status.textContent="THE FORGE IS YOURS";},1450);
 }
 window.onOpComplete=onOpComplete;
 function getProgress(){
@@ -278,6 +281,7 @@ function frame(){
 }
 async function startOp(){
  if(started||completed)return;started=true;
+ if(document.documentElement.requestFullscreen){const fs=document.documentElement.requestFullscreen();if(fs&&typeof fs.catch==="function")fs.catch(()=>{});}
  startButton.disabled=true;startScreen.style.opacity="0";
  setTimeout(()=>{startScreen.style.display="none";},1300);
  fade.classList.add("out");
@@ -295,6 +299,7 @@ async function startOp(){
  timeline(0);requestAnimationFrame(frame);
 }
 startButton.addEventListener("click",startOp);
+enterGameButton.addEventListener("click",()=>{if(!completed)return;window.location.href="./game.html";});
 skipButton.addEventListener("click",onOpComplete);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&started&&!completed&&audio&&!audio.paused)audio.pause();else if(!document.hidden&&started&&!completed&&!audioFailed)audio.play().catch(()=>{audioFailed=true;});});
 try{makeScene();}catch(error){console.error("Babylon scene initialization failed:",error);status.textContent="3D INITIALIZATION FAILED · CONTINUE";canvas.style.background="radial-gradient(circle at 50% 45%,#6b2815,#08090d 65%)";}
