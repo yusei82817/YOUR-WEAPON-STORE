@@ -4,85 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>IRON &amp; EMBER — 灰燼の鍛冶屋</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131b;color:#f5e9d0;font-family:system-ui,-apple-system,"Yu Gothic",Meiryo,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
-</style>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <canvas id="game"></canvas>
-<script>
-(()=>{"use strict";
-const canvas=document.querySelector("#game"),ctx=canvas.getContext("2d");
-let W=0,H=0,D=1,last=0,screen="title",muted=false,audio=null,shake=0;
-let best=0;try{best=+(localStorage.getItem("ironEmberBest")||0)}catch(e){}
-let year=1,month=1,day=1,minute=8*60,weekday=0,speed=1,dayFraction=0;
-let gold=70,rep=0,score=0,ordersDone=0,temperature=28,quality=0,stage="heat",strikes=0,accuracy=0,grind=0,forgeProgress=0;
-let metal={name:"鉄",target:650,melt:1030},wantQuality=68,needStrikes=5,orderValue=45,orderTitle="旅人の短剣",eventText="炉に火を入れよう。";
-let particles=[],buttons=[],market=1,oreArrivals=0,deadline=0,orderAge=0,worldMood="穏やか";
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
-const months=[31,28,31,30,31,30,31,31,30,31,30,31],weekdays=["月","火","水","木","金","土","日"];
-function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0)}
-addEventListener("resize",resize);resize();
-function initAudio(){if(!audio){try{audio=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(audio&&audio.state==="suspended")audio.resume()}
-function tone(freq=440,dur=.12,type="sine",vol=.035,slide=0){if(muted)return;initAudio();if(!audio)return;try{let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),audio.currentTime+dur);g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}catch(e){}}
-function begin(){initAudio();screen="play";year=1;month=1;day=1;minute=8*60;weekday=0;speed=1;dayFraction=0;gold=70;rep=0;score=0;ordersDone=0;temperature=28;quality=0;stage="heat";strikes=0;accuracy=0;grind=0;orderAge=0;market=1;oreArrivals=0;deadline=0;newOrder()}
-function newOrder(){const list=[["旅人の短剣","軽くて鋭い刃を",42],["衛兵の剣","頑丈な仕上がりを",58],["坑夫のつるはし","硬い岩にも負けぬ品を",64],["騎士の長剣","美しい刃紋を",82],["狩人の小刀","軽く、切れ味よく",50]];let o=list[Math.floor(Math.random()*list.length)];orderTitle=o[0];orderValue=Math.round((o[2]+rep*.25)*market);wantQuality=62+Math.min(20,rep*.2);needStrikes=5+Math.floor(Math.random()*2);strikes=0;accuracy=0;quality=0;metal=[{name:"鉄",target:650,melt:1030},{name:"鋼",target:770,melt:1190},{name:"ミスリル",target:900,melt:1370}][Math.random()<.68?0:(rep>10&&Math.random()<.3?2:1)];stage="heat";grind=0;forgeProgress=0;temperature=Math.max(75,temperature);deadline=3+Math.floor(Math.random()*4);eventText=`新しい依頼：「${orderTitle}」— ${o[1]}`}
-function spark(x,y,n=14){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-180,180),vy:rand(-250,-30),life:rand(.35,.8),max:.8,size:rand(2,4),color:Math.random()<.5?"#ffe99a":"#ff7035"})}
-function stageAction(){if(screen!=="play")return;initAudio();if(stage==="heat"){if(temperature<metal.target-100){eventText="まだ冷たい！炉を熱しよう。";tone(130,.1,"square");return}stage="forge";eventText="赤熱のうちに正確に打とう。"}else if(stage==="forge"){if(temperature>metal.melt){quality-=12;eventText="過熱で金属が傷んだ！少し冷まして。";tone(100,.15,"sawtooth");return}let good=clamp(1-Math.abs(temperature-metal.target)/330,0,1);strikes++;accuracy+=good;forgeProgress=strikes/needStrikes;temperature-=rand(28,53);shake=.18;spark(W*.51,H*.58,17);tone(220+good*400,.2,"triangle",.05,150);if(strikes>=needStrikes){quality=clamp(45+accuracy/needStrikes*42,35,95);stage="quench";eventText="鍛造完了。焼き入れをしよう！"}else eventText=good>.72?"冴えた一打！":"少しずれた。温度を見極めよう。"}else if(stage==="quench"){let diff=Math.abs(temperature-metal.target);quality+=diff<150?10:diff<320?1:-14;temperature=35;stage="grind";eventText=diff<150?"見事な焼き入れ！":"研磨で仕上げよう。";spark(W*.82,H*.63,25);tone(350,.25,"sine",.04)}else if(stage==="grind"){grind+=.34;quality+=4;tone(360,.07,"sawtooth",.02);if(grind>=1){quality=clamp(quality,0,100);stage="deliver";eventText="完成！納品しよう。"}}else deliver()}
-function deliver(){let q=clamp(quality,0,100),pay=Math.round(orderValue*(.62+q/100*.78));if(q<wantQuality)pay=Math.round(pay*.7);gold+=pay;score+=pay;ordersDone++;rep=Math.max(0,rep+(q>=wantQuality?3:q>50?1:-1));tone(620,.15,"triangle",.04,240);eventText=(q>=wantQuality?"「素晴らしい仕事だ！」":"「悪くない出来だな。」")+` +${pay}G`;if(ordersDone>=8||rep>=25){screen="win";saveBest();return}newOrder()}
-function saveBest(){if(score>best){best=score;try{localStorage.setItem("ironEmberBest",best)}catch(e){}}}
-function buy(kind){if(kind==="ore"&&gold>=18){gold-=18;oreArrivals++;eventText="鉱石を発注。翌日0時に到着します。"}else if(kind==="furnace"&&gold>=55){gold-=55;metal.target-=35;eventText="炉を改良！必要温度が下がった。"}else if(kind==="anvil"&&gold>=48){gold-=48;accuracy+=.4;eventText="金床を強化！打撃が安定する。"}else eventText="資金が足りない。依頼をこなそう。"}
-function togglePause(){if(screen==="play")screen="paused";else if(screen==="paused")screen="play"}
-function daysInMonth(m){return months[m-1]}
-function midnight(){day++;weekday=(weekday+1)%7;if(day>daysInMonth(month)){day=1;month++;if(month>12){month=1;year++}}if(oreArrivals){temperature=Math.min(metal.melt,temperature+oreArrivals*45);eventText=`鉱石が到着しました（${oreArrivals}箱）。相場更新。`;oreArrivals=0}else eventText="深夜0時。新しい一日が始まりました。";market=rand(.88,1.14);worldMood=["穏やか","街道が賑わう","鉱石不足","祭りの季節"][Math.floor(Math.random()*4)];if(deadline>0){deadline--;if(deadline===0){rep=Math.max(0,rep-1);eventText="納期を過ぎた。評判が下がった。";newOrder()}}}
-function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke()}}
-function text(t,x,y,size=15,color="#f3e6cb",align="left",weight=500){ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui,"Yu Gothic",sans-serif`;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(t,x,y)}
-function path(a,fill,stroke="#19171b"){ctx.beginPath();ctx.moveTo(...a[0]);for(let p of a.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
-function drawScene(t){let hour=minute/60,night=Math.max(0,(hour<6?(6-hour)/6:hour>18?(hour-18)/6:0)),daylight=1-night;
-let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,night?"#101522":"#393943");g.addColorStop(.7,"#24222a");g.addColorStop(1,"#11131b");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-let floor=H*.68;ctx.fillStyle="#302a30";ctx.fillRect(0,0,W,floor);
-for(let row=0;row<Math.ceil(floor/32);row++){for(let x=-60+(row%2)*30;x<W;x+=60){ctx.fillStyle=row%2?"#514044":"#46373b";ctx.fillRect(x,row*32,57,29);ctx.fillStyle="#252129";ctx.fillRect(x+4,row*32+23,53,4)}}
-ctx.fillStyle="#17161c";ctx.fillRect(0,floor-10,W,12);
-for(let x of [W*.05,W*.34,W*.69,W*.96]){ctx.fillStyle="#553b30";ctx.fillRect(x-10,0,20,floor);ctx.fillStyle="#926444";ctx.fillRect(x-10,35,20,5)}
-// Window glow shifts with time of day
-let wx=W*.69,wy=H*.18,ww=Math.min(W*.23,190),wh=H*.2;ctx.fillStyle="#181b25";ctx.fillRect(wx-8,wy-8,ww+16,wh+16);
-let sky=ctx.createLinearGradient(wx,wy,wx,wy+wh);if(night){sky.addColorStop(0,"#182448");sky.addColorStop(1,"#8b5a50")}else{let c=hour<9?"#e29b70":hour>16?"#d87855":"#8bd0df";sky.addColorStop(0,c);sky.addColorStop(1,hour>16?"#f1bd77":"#f2dca4")}ctx.fillStyle=sky;ctx.fillRect(wx,wy,ww,wh);ctx.fillStyle="#362822";ctx.fillRect(wx+ww*.47,wy,8,wh);ctx.fillRect(wx,wy+wh*.57,ww,7);
-ctx.globalAlpha=.16+daylight*.22;let light=ctx.createRadialGradient(wx+ww/2,wy+wh/2,4,wx+ww/2,wy+wh/2,W*.72);light.addColorStop(0,hour>16?"#ff9a5a":"#ffe2a4");light.addColorStop(1,"rgba(255,186,105,0)");ctx.fillStyle=light;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
-// forge and warm lanterns
-let fx=W*.18,fy=H*.56;let glow=ctx.createRadialGradient(fx,fy,8,fx,fy,Math.min(W,H)*.27);glow.addColorStop(0,`rgba(255,95,24,${.45+night*.25})`);glow.addColorStop(1,"rgba(255,60,20,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-ctx.fillStyle="#383238";ctx.fillRect(fx-57,fy-41,114,105);ctx.fillStyle="#16171b";ctx.beginPath();ctx.ellipse(fx,fy+4,43,48,0,0,7);ctx.fill();ctx.fillStyle="#ff9a34";ctx.beginPath();ctx.ellipse(fx,fy+4,35,40,0,0,7);ctx.fill();ctx.fillStyle="#ffe278";ctx.beginPath();ctx.ellipse(fx,fy+10,17,28,0,0,7);ctx.fill();
-for(let i=0;i<5;i++){let x=W*.51+i*3,y=H*.62;ctx.fillStyle="#56616b";ctx.fillRect(x-50,y-30,100,20);ctx.fillStyle="#b9c2c4";ctx.fillRect(x-40,y-29,75,4);ctx.fillStyle="#252932";ctx.fillRect(x-20,y-10,40,28)}
-ctx.fillStyle="#926444";ctx.fillRect(W*.81-38,H*.62-30,76,70);ctx.fillStyle="#59b9c3";ctx.beginPath();ctx.ellipse(W*.81,H*.62-28,32,7,0,0,7);ctx.fill();
-// smith
-let sx=W*.36,sy=H*.62;ctx.fillStyle="#43302a";ctx.fillRect(sx-24,sy-37,48,70);ctx.fillStyle="#d19a72";ctx.beginPath();ctx.arc(sx,sy-55,19,0,7);ctx.fill();ctx.fillStyle="#36272a";ctx.fillRect(sx-21,sy-69,42,14);ctx.fillStyle="#7fd7dc";ctx.fillRect(sx-14,sy-60,12,8);ctx.fillRect(sx+3,sy-60,12,8);ctx.fillStyle="#241e21";ctx.fillRect(sx-21,sy+31,17,30);ctx.fillRect(sx+5,sy+31,17,30);
-ctx.save();ctx.translate(sx+26,sy-24);ctx.rotate(Math.sin(t*(1+speed*.4)*5)*.3);ctx.fillStyle="#765034";ctx.fillRect(-3,-36,6,40);ctx.fillStyle="#aeb7bb";ctx.fillRect(-15,-46,30,15);ctx.restore();
-ctx.fillStyle="rgba(8,9,14,.35)";ctx.fillRect(0,floor,W,H-floor);
-}
-function button(x,y,w,h,label,action,sub="",disabled=false){buttons.push({x,y,w,h,label,action,sub,disabled})}
-function drawHUD(){buttons=[];let compact=W<600;
-rounded(10,10,Math.min(W-20,compact?W-20:500),60,10,"rgba(12,15,24,.93)","#79654e");text("IRON & EMBER",23,27,15,"#ffc47e","left",800);text(`金貨 ${gold}G　 評判 ${rep}　 売上 ${score}G`,23,49,13,"#d8d0bf");
-let clockW=Math.min(355,W-24),cx=W-clockW-12,cy=10;rounded(cx,cy,clockW,60,10,"rgba(12,15,24,.95)","#8c7458");
-let hh=Math.floor(minute/60),mm=minute%60;text(`第${year}年 ${month}月${day}日（${weekdays[weekday]}）`,cx+12,cy+17,compact?12:14,"#f2d7a2","left",700);text(`${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}  ·  ${worldMood}`,cx+clockW-12,cy+17,compact?11:13,"#b9dce0","right");
-let bw=(clockW-20)/4;[["停止",0],["1×",1],["2×",2],["3×",3]].forEach((a,i)=>{let x=cx+10+i*bw;button(x,cy+31,bw-3,24,a[0],()=>{speed=a[1]},a[1]===speed?"選択中":"",false);});
-rounded(cx+10,cy+31,bw-3,24,speed===0?5:0,"rgba(255,180,98,.19)",null);text(speed===0?"停止":speed+"×",cx+10+bw/2-1,cy+43,11,"#ffe0a8","center",700);
-// order panel
-let pw=Math.min(350,W-24),px=W-pw-12,py=82;rounded(px,py,pw,112,11,"rgba(12,15,24,.94)","#6e5b48");text("依頼 / "+orderTitle,px+12,py+19,14,"#ffcf8f","left",700);text(`素材 ${metal.name}　品質目標 ${wantQuality}　予算 ${orderValue}G`,px+12,py+43,12,"#c8d8df");text(`納期：残り ${deadline} 日　相場 ×${market.toFixed(2)}`,px+12,py+65,12,"#bac6c8");text(eventText,px+12,py+91,12,"#ffb087");
-let panelY=H-150;if(H>520){text("帳簿・設備",12,panelY-13,12,"#b6c4c9","left",700);button(12,panelY,95,40,"鉱石 18G",()=>buy("ore"));button(114,panelY,102,40,"炉改良 55G",()=>buy("furnace"));button(223,panelY,102,40,"金床 48G",()=>buy("anvil"))}
-let w=Math.min(490,W-24),x=(W-w)/2,y=H-82;rounded(x,y,w,68,11,"rgba(10,14,25,.95)","#6a5948");let names={heat:"加熱",forge:"鍛造",quench:"焼き入れ",grind:"研磨",deliver:"納品"};text(`工程：${names[stage]}`,x+12,y+20,13,"#f7dfb1","left",700);let labels={heat:"炉を熱する",forge:"ハンマーで打つ",quench:"水槽で焼き入れ",grind:"刃を研ぐ",deliver:`完成品を納品 · 品質 ${Math.round(quality)}`};button(x+w-164,y+10,151,46,labels[stage],()=>stage==="heat"? (temperature=Math.min(metal.melt+80,temperature+115),tone(180,.13,"sawtooth")):stageAction(),"Space / タップ");}
-function drawParticles(dt){for(let p of particles){p.life-=dt;p.vy+=260*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0)}
-function overlay(title,subtitle,lines=[]){ctx.fillStyle="rgba(5,7,13,.77)";ctx.fillRect(0,0,W,H);let bw=Math.min(570,W-30),bh=Math.min(410,H-30),x=(W-bw)/2,y=(H-bh)/2;rounded(x,y,bw,bh,18,"#191923","#a27a53");text(title,W/2,y+55,Math.min(36,W*.08),"#ffc27e","center",800);text(subtitle,W/2,y+100,15,"#e2d9c9","center");lines.forEach((s,i)=>text(s,W/2,y+145+i*28,Math.min(14,W*.04),i===0?"#8bdde4":"#d4c9b5","center"));button(W/2-110,y+bh-65,220,48,screen==="title"?"工房を開く":"もう一度",()=>screen==="paused"?togglePause():begin());}
-function draw(t,dt){ctx.save();if(shake>0)ctx.translate(rand(-3,3)*shake*6,rand(-3,3)*shake*6);drawScene(t);drawParticles(dt);ctx.restore();if(screen==="play"||screen==="paused")drawHUD();if(screen==="title")overlay("IRON & EMBER","灰燼の鍛冶屋 — 8つの依頼を仕上げ、名工を目指せ。",["加熱 → 鍛造 → 焼き入れ → 研磨 → 納品","クリック / タップで操作、Spaceで工程を進める","右上で時間停止・1×・2×・3×を切替","1日＝実時間15分（1×）　P / Esc：一時停止　M：音","最高売上 "+best+"G"]);if(screen==="paused")overlay("ひと休み","工房の時間が止まりました。",["P / Esc で再開"]);if(screen==="over")overlay("工房を閉じた","売上 "+score+"G　 · 最高 "+best+"G",["また挑戦しよう。"]);if(screen==="win")overlay("名工の称号！","8つの依頼を完遂。売上 "+score+"G",["評判 "+rep+"　 · 最高 "+best+"G"])}
-function update(dt){if(screen!=="play")return;if(speed>0){let advance=dt*96*speed;minute+=advance;while(minute>=1440){minute-=1440;midnight()}dayFraction+=advance/1440;orderAge+=dt*speed;
-if(stage==="heat")temperature=Math.max(25,temperature-dt*5.2*speed);else if(stage==="forge")temperature=Math.max(25,temperature-dt*10*speed);
-if(temperature>metal.melt)quality-=dt*1.8*speed;if(rep<=0&&ordersDone>=3){screen="over";saveBest()}}
-}
-function loop(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);shake=Math.max(0,shake-dt*2.3);draw(now/1000,dt);requestAnimationFrame(loop)}
-function pointer(e){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;initAudio();for(let i=buttons.length-1;i>=0;i--){let b=buttons[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){if(!b.disabled)b.action();return}}if(screen==="title"||screen==="over"||screen==="win"){begin();return}if(screen==="paused"){togglePause();return}if(screen==="play"){if(stage==="heat"){temperature=Math.min(metal.melt+80,temperature+115);tone(180,.13,"sawtooth")}else stageAction()}}
-canvas.addEventListener("pointerdown",e=>{e.preventDefault();pointer(e)});
-addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==="KeyM"){muted=!muted;initAudio();return}if(e.code==="KeyP"||e.code==="Escape"){if(screen==="play"||screen==="paused")togglePause();return}if(screen==="title"){if(e.code==="Space"||e.code==="Enter")begin();return}if(screen==="paused"){if(e.code==="Space"||e.code==="Enter")togglePause();return}if(screen==="over"||screen==="win"){if(e.code==="Space"||e.code==="Enter"||e.code==="KeyR")begin();return}if(screen==="play"&&(e.code==="Space"||e.code==="Enter")){if(stage==="heat")temperature=Math.min(metal.melt+80,temperature+115);else stageAction()}});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&screen==="play")togglePause()});
-requestAnimationFrame(loop);
-})();
-</script>
+<script src="./game.js" defer></script>
 </body>
 </html>
