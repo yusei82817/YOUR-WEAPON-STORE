@@ -62,11 +62,13 @@ button:hover{border-color:#f2c17b;box-shadow:0 0 34px #d36a2b55,inset 0 0 24px #
 </div>
 <div id="fade"></div>
 <audio id="opAudio" src="./op_assets/opv1.mp3" preload="auto"></audio>
+<audio id="bgMusic" src="./op_assets/orchestral_mission.mp3" preload="auto" loop></audio>
 <script>
 (() => {
 "use strict";
 const canvas=document.getElementById("renderCanvas");
 const audio=document.getElementById("opAudio");
+const bgMusic=document.getElementById("bgMusic");
 const startScreen=document.getElementById("startScreen");
 const startButton=document.getElementById("startButton");
 const enterGameButton=document.getElementById("enterGameButton");
@@ -262,10 +264,12 @@ function timeline(p){
  if(p>.02)skipButton.classList.add("visible");
  status.textContent=audioFailed?"SILENT CINEMATIC MODE":"FORGED IN FIRE · TEMPERED IN SHADOW";
 }
-function skipToGame(){if(completed)return;completed=true;try{audio.pause();}catch(e){}fade.classList.add("toGame");setTimeout(()=>{window.location.href="./game.html";},1450);}
+function fadeOutMusic(duration=900){if(!bgMusic||bgMusic.paused)return;const initial=bgMusic.volume;const began=performance.now();function step(now){const t=clamp((now-began)/duration);bgMusic.volume=initial*(1-t);if(t<1)requestAnimationFrame(step);else{bgMusic.pause();bgMusic.currentTime=0;bgMusic.volume=initial;}}requestAnimationFrame(step);}
+function skipToGame(){if(completed)return;completed=true;try{audio.pause();bgMusic.pause();bgMusic.currentTime=0;}catch(e){}fade.classList.add("toGame");setTimeout(()=>{window.location.href="./game.html";},1450);}
 function onOpComplete(){
  if(completed)return;completed=true;
  hideSubtitle();logo.classList.remove("show");skipButton.classList.remove("visible");
+ fadeOutMusic(1200);
  fade.classList.add("toGame");
  setTimeout(()=>{fade.classList.remove("toGame");enterGameButton.classList.add("visible");status.textContent="THE FORGE IS YOURS";},1450);
 }
@@ -415,19 +419,22 @@ async function startOp(){
  await new Promise(resolve=>setTimeout(resolve,850));
  if(completed)return;
  startClock=performance.now();audioStartedAt=startClock;
+ // ナレーションとBGMを同時に開始。BGMはOPの背景として控えめな音量にする。
+ const musicStart=bgMusic.play().catch(error=>{console.warn("OP background music unavailable",error);});
  try{
   audio.currentTime=0;
   const playPromise=audio.play();
   if(playPromise&&typeof playPromise.then==="function")await playPromise;
   audioFailed=false;
- }catch(err){audioFailed=true;status.textContent="SILENT CINEMATIC MODE";if(!Number.isFinite(audio.duration)||audio.duration<5)fallbackDuration=38;}
+ }catch(err){audioFailed=true;status.textContent="NARRATION UNAVAILABLE · MUSIC CONTINUES";if(!Number.isFinite(audio.duration)||audio.duration<5)fallbackDuration=38;}
+ await musicStart;
  if(completed)return;
  timeline(0);requestAnimationFrame(frame);
 }
 startButton.addEventListener("click",startOp);
 enterGameButton.addEventListener("click",()=>{if(!completed)return;window.location.href="./game.html";});
 skipButton.addEventListener("click",skipToGame);
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&started&&!completed&&audio&&!audio.paused)audio.pause();else if(!document.hidden&&started&&!completed&&!audioFailed)audio.play().catch(()=>{audioFailed=true;});});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&started&&!completed){if(audio&&!audio.paused)audio.pause();if(bgMusic&&!bgMusic.paused)bgMusic.pause();}else if(!document.hidden&&started&&!completed){if(!audioFailed)audio.play().catch(()=>{audioFailed=true;});bgMusic.play().catch(()=>{});}});
 try{makeScene();}catch(error){console.error("Babylon scene initialization failed:",error);status.textContent="3D INITIALIZATION FAILED · CONTINUE";canvas.style.background="radial-gradient(circle at 50% 45%,#6b2815,#08090d 65%)";}
 window.addEventListener("load",()=>{setTimeout(()=>{fade.classList.add("out");},250);});
 })();
