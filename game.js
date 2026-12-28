@@ -25,37 +25,169 @@ function midnight(){day++;weekday=(weekday+1)%7;if(day>daysInMonth(month)){day=1
 function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke()}}
 function text(t,x,y,size=15,color="#f3e6cb",align="left",weight=500){ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui,"Yu Gothic",sans-serif`;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(t,x,y)}
 function path(a,fill,stroke="#19171b"){ctx.beginPath();ctx.moveTo(...a[0]);for(let p of a.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
-function drawScene(t){let hour=minute/60,night=Math.max(0,(hour<6?(6-hour)/6:hour>18?(hour-18)/6:0)),daylight=1-night;
-let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,night?"#101522":"#393943");g.addColorStop(.7,"#24222a");g.addColorStop(1,"#11131b");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-let floor=H*.68;ctx.fillStyle="#302a30";ctx.fillRect(0,0,W,floor);
-for(let row=0;row<Math.ceil(floor/32);row++){for(let x=-60+(row%2)*30;x<W;x+=60){ctx.fillStyle=row%2?"#514044":"#46373b";ctx.fillRect(x,row*32,57,29);ctx.fillStyle="#252129";ctx.fillRect(x+4,row*32+23,53,4)}}
-ctx.fillStyle="#17161c";ctx.fillRect(0,floor-10,W,12);
-for(let x of [W*.05,W*.34,W*.69,W*.96]){ctx.fillStyle="#553b30";ctx.fillRect(x-10,0,20,floor);ctx.fillStyle="#926444";ctx.fillRect(x-10,35,20,5)}
-// Window glow shifts with time of day
-let wx=W*.69,wy=H*.18,ww=Math.min(W*.23,190),wh=H*.2;ctx.fillStyle="#181b25";ctx.fillRect(wx-8,wy-8,ww+16,wh+16);
-let sky=ctx.createLinearGradient(wx,wy,wx,wy+wh);if(night){sky.addColorStop(0,"#182448");sky.addColorStop(1,"#8b5a50")}else{let c=hour<9?"#e29b70":hour>16?"#d87855":"#8bd0df";sky.addColorStop(0,c);sky.addColorStop(1,hour>16?"#f1bd77":"#f2dca4")}ctx.fillStyle=sky;ctx.fillRect(wx,wy,ww,wh);ctx.fillStyle="#362822";ctx.fillRect(wx+ww*.47,wy,8,wh);ctx.fillRect(wx,wy+wh*.57,ww,7);
-ctx.globalAlpha=.16+daylight*.22;let light=ctx.createRadialGradient(wx+ww/2,wy+wh/2,4,wx+ww/2,wy+wh/2,W*.72);light.addColorStop(0,hour>16?"#ff9a5a":"#ffe2a4");light.addColorStop(1,"rgba(255,186,105,0)");ctx.fillStyle=light;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
-// forge and warm lanterns
-let fx=W*.18,fy=H*.56;let glow=ctx.createRadialGradient(fx,fy,8,fx,fy,Math.min(W,H)*.27);glow.addColorStop(0,`rgba(255,95,24,${.45+night*.25})`);glow.addColorStop(1,"rgba(255,60,20,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-ctx.fillStyle="#383238";ctx.fillRect(fx-57,fy-41,114,105);ctx.fillStyle="#16171b";ctx.beginPath();ctx.ellipse(fx,fy+4,43,48,0,0,7);ctx.fill();ctx.fillStyle="#ff9a34";ctx.beginPath();ctx.ellipse(fx,fy+4,35,40,0,0,7);ctx.fill();ctx.fillStyle="#ffe278";ctx.beginPath();ctx.ellipse(fx,fy+10,17,28,0,0,7);ctx.fill();
-for(let i=0;i<5;i++){let x=W*.51+i*3,y=H*.62;ctx.fillStyle="#56616b";ctx.fillRect(x-50,y-30,100,20);ctx.fillStyle="#b9c2c4";ctx.fillRect(x-40,y-29,75,4);ctx.fillStyle="#252932";ctx.fillRect(x-20,y-10,40,28)}
-ctx.fillStyle="#926444";ctx.fillRect(W*.81-38,H*.62-30,76,70);ctx.fillStyle="#59b9c3";ctx.beginPath();ctx.ellipse(W*.81,H*.62-28,32,7,0,0,7);ctx.fill();
-// smith
-let sx=W*.36,sy=H*.62;ctx.fillStyle="#43302a";ctx.fillRect(sx-24,sy-37,48,70);ctx.fillStyle="#d19a72";ctx.beginPath();ctx.arc(sx,sy-55,19,0,7);ctx.fill();ctx.fillStyle="#36272a";ctx.fillRect(sx-21,sy-69,42,14);ctx.fillStyle="#7fd7dc";ctx.fillRect(sx-14,sy-60,12,8);ctx.fillRect(sx+3,sy-60,12,8);ctx.fillStyle="#241e21";ctx.fillRect(sx-21,sy+31,17,30);ctx.fillRect(sx+5,sy+31,17,30);
-ctx.save();ctx.translate(sx+26,sy-24);ctx.rotate(Math.sin(t*(1+speed*.4)*5)*.3);ctx.fillStyle="#765034";ctx.fillRect(-3,-36,6,40);ctx.fillStyle="#aeb7bb";ctx.fillRect(-15,-46,30,15);ctx.restore();
-ctx.fillStyle="rgba(8,9,14,.35)";ctx.fillRect(0,floor,W,H-floor);
+function drawScene(t){
+ const hour=minute/60,night=Math.max(0,(hour<6?(6-hour)/6:hour>18?(hour-18)/6:0)),daylight=1-night;
+ const floor=H*.70;
+ // Deep, warm workshop atmosphere.
+ let bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,night?"#171b29":"#493b3a");bg.addColorStop(.55,"#342b30");bg.addColorStop(1,"#17171d");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // Brick wall with alternating joints and soft depth.
+ const brickH=Math.max(25,Math.min(39,H*.058)),brickW=brickH*1.9;
+ for(let row=0;row<Math.ceil(floor/brickH);row++){
+  const offset=row%2?brickW/2:0;
+  for(let x=-brickW+offset;x<W+brickW;x+=brickW){
+   const y=row*brickH;
+   let shade=(row%3===0?"#60494a":row%3===1?"#503e43":"#594448");
+   ctx.fillStyle="rgba(0,0,0,.34)";ctx.fillRect(x,y,brickW-2,brickH-2);
+   let stone=ctx.createLinearGradient(x,y,x,y+brickH);
+   stone.addColorStop(0,shade);stone.addColorStop(1,"#382f35");
+   ctx.fillStyle=stone;ctx.fillRect(x+1,y+1,brickW-4,brickH-5);
+   ctx.fillStyle="rgba(255,214,175,.10)";ctx.fillRect(x+3,y+2,brickW-10,2);
+  }
+ }
+ // Heavy timber framing.
+ for(const x of [W*.045,W*.34,W*.69,W*.965]){
+  const bw=Math.max(13,W*.014),beam=ctx.createLinearGradient(x-bw/2,0,x+bw/2,0);
+  beam.addColorStop(0,"#38271f");beam.addColorStop(.35,"#80583b");beam.addColorStop(.7,"#62412f");beam.addColorStop(1,"#30231f");
+  ctx.fillStyle=beam;ctx.fillRect(x-bw/2,0,bw,floor);
+  ctx.fillStyle="rgba(255,213,157,.18)";ctx.fillRect(x-bw/2+3,0,2,floor);
+  for(let y=H*.13;y<floor;y+=H*.24){ctx.fillStyle="#34251f";ctx.fillRect(x-bw/2-3,y,bw+6,7);ctx.fillStyle="#a47a53";ctx.fillRect(x-bw/2-1,y,2,3)}
+ }
+ // Window, panes and daylight spill.
+ const wx=W*.70,wy=H*.17,ww=Math.min(W*.19,210),wh=Math.min(H*.23,150);
+ rounded(wx-9,wy-9,ww+18,wh+18,3,"#211c20","#9b7652");
+ const sky=ctx.createLinearGradient(wx,wy,wx,wy+wh);
+ if(night){sky.addColorStop(0,"#172642");sky.addColorStop(1,"#8c5a54")}
+ else{sky.addColorStop(0,hour<9?"#d88f70":hour>16?"#c96f54":"#79b9c5");sky.addColorStop(1,hour>16?"#f0b56f":"#e8d3a3")}
+ ctx.fillStyle=sky;ctx.fillRect(wx,wy,ww,wh);
+ ctx.fillStyle="#3b2925";ctx.fillRect(wx+ww*.48-4,wy,8,wh);ctx.fillRect(wx,wy+wh*.57-4,ww,8);
+ ctx.fillStyle="rgba(255,222,174,.18)";ctx.fillRect(wx+8,wy+8,ww*.42,3);
+ // Floor, planks and perspective.
+ let fg=ctx.createLinearGradient(0,floor,0,H);fg.addColorStop(0,"#30262a");fg.addColorStop(1,"#11131a");
+ ctx.fillStyle=fg;ctx.fillRect(0,floor,W,H-floor);
+ ctx.fillStyle="#80604b";ctx.fillRect(0,floor-5,W,6);ctx.fillStyle="rgba(255,211,158,.22)";ctx.fillRect(0,floor-5,W,1);
+ for(let i=1;i<9;i++){let y=floor+(H-floor)*i/9;ctx.strokeStyle="rgba(193,151,111,.07)";ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // Furnace glow.
+ const fx=W*.18,fy=H*.57,glowR=Math.min(W,H)*.34;
+ const glow=ctx.createRadialGradient(fx,fy,4,fx,fy,glowR);
+ glow.addColorStop(0,"rgba(255,112,34,.34)");glow.addColorStop(.45,"rgba(190,62,24,.16)");glow.addColorStop(1,"rgba(255,60,20,0)");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ // Furnace masonry and arched fire mouth.
+ const fw=Math.min(W*.17,170),fh=Math.min(H*.28,150);
+ const stone=ctx.createLinearGradient(fx-fw/2,fy-fh/2,fx+fw/2,fy+fh/2);
+ stone.addColorStop(0,"#5d4b4a");stone.addColorStop(.5,"#342c32");stone.addColorStop(1,"#201f27");
+ rounded(fx-fw/2,fy-fh*.47,fw,fh,8,stone,"#8c6a54");
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+  ctx.strokeStyle="rgba(190,148,117,.22)";ctx.strokeRect(fx-fw/2+col*fw/3+2,fy-fh*.47+row*fh/3+2,fw/3-4,fh/3-4);
+ }
+ const mouth=ctx.createRadialGradient(fx,fy,3,fx,fy,fh*.43);
+ mouth.addColorStop(0,"#fff1a0");mouth.addColorStop(.28,"#ffb13d");mouth.addColorStop(.68,"#e94e1e");mouth.addColorStop(1,"#17151b");
+ ctx.fillStyle=mouth;ctx.beginPath();ctx.ellipse(fx,fy+fh*.04,fw*.34,fh*.39,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#17171d";ctx.lineWidth=8;ctx.beginPath();ctx.ellipse(fx,fy+fh*.04,fw*.36,fh*.41,0,0,Math.PI*2);ctx.stroke();
+ // Animated flame tongues.
+ for(let i=0;i<5;i++){const wob=Math.sin(t*5+i*1.7)*4;ctx.fillStyle=i%2?"#ff7a27":"#ffe18a";ctx.beginPath();ctx.ellipse(fx+(i-2)*fw*.095+wob,fy+fh*.13,fw*.055,fh*(.13+Math.sin(t*7+i)*.025),-.18,0,Math.PI*2);ctx.fill()}
+ // Chimney and smoke wisps.
+ ctx.fillStyle="#332b31";ctx.fillRect(fx-fw*.27,fy-fh*.92,fw*.54,fh*.55);
+ for(let i=0;i<5;i++){const sy=fy-fh*.8-i*H*.065,sx=fx+Math.sin(t*.45+i)*12;ctx.fillStyle="rgba(155,150,151,"+(.055-i*.007)+")";ctx.beginPath();ctx.ellipse(sx,sy,12+i*5,18+i*5,.1,0,Math.PI*2);ctx.fill()}
+ // Anvil and wooden block, with metal highlights.
+ const ax=W*.51,ay=floor-H*.12;
+ ctx.fillStyle="#1a1719";ctx.fillRect(ax-52,ay+18,104,22);
+ let block=ctx.createLinearGradient(ax-45,ay,ax+45,ay+40);block.addColorStop(0,"#67442e");block.addColorStop(1,"#30231e");
+ ctx.fillStyle=block;ctx.fillRect(ax-45,ay+4,90,40);
+ let metal=ctx.createLinearGradient(ax-62,ay-24,ax+62,ay+3);metal.addColorStop(0,"#9caeb3");metal.addColorStop(.45,"#526b78");metal.addColorStop(1,"#c0c9c5");
+ ctx.fillStyle=metal;ctx.beginPath();ctx.moveTo(ax-65,ay-24);ctx.lineTo(ax+65,ay-24);ctx.lineTo(ax+52,ay+2);ctx.lineTo(ax-52,ay+2);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#d4dedb";ctx.fillRect(ax-42,ay-22,85,3);
+ // Water trough with wooden staves and reflective water.
+ const tx=W*.81,ty=floor-H*.12,tw=Math.min(W*.06,80),th=H*.12;
+ let tub=ctx.createLinearGradient(tx-tw/2,ty,tx+tw/2,ty);tub.addColorStop(0,"#38261e");tub.addColorStop(.25,"#9a6845");tub.addColorStop(1,"#543728");
+ ctx.fillStyle=tub;ctx.fillRect(tx-tw/2,ty,tw,th);
+ ctx.fillStyle="#54b9c6";ctx.beginPath();ctx.ellipse(tx,ty+4,tw*.47,7,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="rgba(222,190,142,.5)";ctx.strokeRect(tx-tw/2,ty,tw,th);
+ // Tool rack / shelves.
+ ctx.fillStyle="#38251e";ctx.fillRect(W*.43,H*.28,W*.2,8);
+ for(let i=0;i<4;i++){let x=W*.45+i*W*.045;ctx.fillStyle="#a5b3b6";ctx.fillRect(x,H*.22,8,45);ctx.fillStyle="#49352a";ctx.fillRect(x-4,H*.22+37,16,7)}
+ // Smith, drawn with layered clothing, face, hair and apron.
+ const sx=W*.36,sy=floor-H*.12;
+ ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(sx,sy+48,32,8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#211c20";ctx.fillRect(sx-21,sy+12,16,42);ctx.fillRect(sx+5,sy+12,16,42);
+ ctx.fillStyle="#4b3028";ctx.fillRect(sx-25,sy-45,50,63);
+ ctx.fillStyle="#75513c";ctx.fillRect(sx-17,sy-39,34,48);
+ ctx.fillStyle="#c99570";ctx.beginPath();ctx.arc(sx,sy-62,19,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#302326";ctx.beginPath();ctx.arc(sx,sy-68,20,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(sx-20,sy-69,9,15);
+ ctx.fillStyle="#3b2927";ctx.fillRect(sx-13,sy-66,27,8);
+ ctx.fillStyle="#79c9d1";ctx.fillRect(sx-12,sy-60,10,6);ctx.fillRect(sx+3,sy-60,10,6);
+ ctx.strokeStyle="#312321";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx-2,sy-47);ctx.lineTo(sx+7,sy-45);ctx.stroke();
+ // Moving hammer.
+ ctx.save();ctx.translate(sx+27,sy-35);ctx.rotate(Math.sin(t*(1+speed*.4)*5)*.36);
+ ctx.fillStyle="#5a3928";ctx.fillRect(-3,-34,6,43);
+ let head=ctx.createLinearGradient(-15,-45,15,-30);head.addColorStop(0,"#d2d5ce");head.addColorStop(1,"#64727a");ctx.fillStyle=head;ctx.fillRect(-16,-48,32,16);ctx.restore();
+ // Atmospheric shading and edge vignette.
+ const vignette=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.2,W/2,H*.45,Math.max(W,H)*.78);
+ vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.44)");
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
 }
-function button(x,y,w,h,label,action,sub="",disabled=false){buttons.push({x,y,w,h,label,action,sub,disabled})}
-function drawHUD(){buttons=[];let compact=W<600;
-rounded(10,10,Math.min(W-20,compact?W-20:500),60,10,"rgba(12,15,24,.93)","#79654e");text("IRON & EMBER",23,27,15,"#ffc47e","left",800);text(`金貨 ${gold}G　 評判 ${rep}　 売上 ${score}G`,23,49,13,"#d8d0bf");
-let clockW=Math.min(355,W-24),cx=W-clockW-12,cy=10;rounded(cx,cy,clockW,60,10,"rgba(12,15,24,.95)","#8c7458");
-let hh=Math.floor(minute/60),mm=minute%60;text(`第${year}年 ${month}月${day}日（${weekdays[weekday]}）`,cx+12,cy+17,compact?12:14,"#f2d7a2","left",700);text(`${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}  ·  ${worldMood}`,cx+clockW-12,cy+17,compact?11:13,"#b9dce0","right");
-let bw=(clockW-20)/4;[["停止",0],["1×",1],["2×",2],["3×",3]].forEach((a,i)=>{let x=cx+10+i*bw;button(x,cy+31,bw-3,24,a[0],()=>{speed=a[1]},a[1]===speed?"選択中":"",false);});
-rounded(cx+10,cy+31,bw-3,24,speed===0?5:0,"rgba(255,180,98,.19)",null);text(speed===0?"停止":speed+"×",cx+10+bw/2-1,cy+43,11,"#ffe0a8","center",700);
-// order panel
-let pw=Math.min(350,W-24),px=W-pw-12,py=82;rounded(px,py,pw,112,11,"rgba(12,15,24,.94)","#6e5b48");text("依頼 / "+orderTitle,px+12,py+19,14,"#ffcf8f","left",700);text(`素材 ${metal.name}　品質目標 ${wantQuality}　予算 ${orderValue}G`,px+12,py+43,12,"#c8d8df");text(`納期：残り ${deadline} 日　相場 ×${market.toFixed(2)}`,px+12,py+65,12,"#bac6c8");text(eventText,px+12,py+91,12,"#ffb087");
-let panelY=H-150;if(H>520){text("帳簿・設備",12,panelY-13,12,"#b6c4c9","left",700);button(12,panelY,95,40,"鉱石 18G",()=>buy("ore"));button(114,panelY,102,40,"炉改良 55G",()=>buy("furnace"));button(223,panelY,102,40,"金床 48G",()=>buy("anvil"))}
-let w=Math.min(490,W-24),x=(W-w)/2,y=H-82;rounded(x,y,w,68,11,"rgba(10,14,25,.95)","#6a5948");let names={heat:"加熱",forge:"鍛造",quench:"焼き入れ",grind:"研磨",deliver:"納品"};text(`工程：${names[stage]}`,x+12,y+20,13,"#f7dfb1","left",700);let labels={heat:"炉を熱する",forge:"ハンマーで打つ",quench:"水槽で焼き入れ",grind:"刃を研ぐ",deliver:`完成品を納品 · 品質 ${Math.round(quality)}`};button(x+w-164,y+10,151,46,labels[stage],()=>stage==="heat"? (temperature=Math.min(metal.melt+80,temperature+115),tone(180,.13,"sawtooth")):stageAction(),"Space / タップ");}
+function button(x,y,w,h,label,action,sub="",disabled=false){
+ buttons.push({x,y,w,h,label,action,sub,disabled});
+ const fill=disabled?"rgba(35,35,39,.72)":"rgba(34,27,25,.94)";
+ const stroke=disabled?"#514b46":"#9a7652";
+ rounded(x,y,w,h,7,fill,stroke);
+ const grad=ctx.createLinearGradient(x,y,x,y+h);grad.addColorStop(0,"rgba(255,220,164,.10)");grad.addColorStop(1,"rgba(0,0,0,.12)");
+ rounded(x+1,y+1,w-2,h-2,6,grad,null);
+ text(label,x+w/2,y+(sub?h*.43:h/2),Math.min(13,Math.max(10,w*.105)),disabled?"#82796d":"#f4dfb9","center",700);
+ if(sub)text(sub,x+w/2,y+h*.76,9,"#b7a38a","center",500);
+}
+function drawHUD(){
+ buttons=[];
+ const compact=W<760,small=H<570;
+ function panel(x,y,w,h){rounded(x+3,y+4,w,h,10,"rgba(0,0,0,.30)",null);rounded(x,y,w,h,10,"rgba(13,17,25,.94)","#8c7052");ctx.fillStyle="rgba(231,190,132,.13)";ctx.fillRect(x+12,y+1,w-24,1)}
+ // Top-left ledger.
+ const leftW=Math.min(compact?W*.48:360,W-24);
+ panel(12,12,leftW,compact?66:76);
+ text("IRON & EMBER",25,30,compact?13:15,"#f4c88e","left",800);
+ text("WORKSHOP LEDGER",25,47,8,"#9d8d7a","left",600);
+ text(`金貨 ${gold}G   評判 ${rep}   売上 ${score}G`,25,compact?65:70,compact?10:12,"#e5dccb","left",600);
+ // Date and time controls.
+ const clockW=Math.min(compact?W*.47:365,W-24),cx=W-clockW-12,cy=12;
+ panel(cx,cy,clockW,compact?66:76);
+ const hh=Math.floor(minute/60),mm=Math.floor(minute%60);
+ text(`第${year}年 ${month}月${day}日（${weekdays[weekday]}）`,cx+12,cy+19,compact?10:13,"#f4d9a7","left",700);
+ text(`${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")} · ${worldMood}`,cx+clockW-12,cy+19,compact?9:11,"#b8d4d3","right");
+ const speeds=[[0,"Ⅱ"],[1,"1×"],[2,"2×"],[3,"3×"]],bw=(clockW-24)/4;
+ speeds.forEach((a,i)=>button(cx+12+i*bw,cy+34,bw-4,compact?23:27,a[1],()=>{speed=a[0]},"",false));
+ // Current commission card.
+ const pw=Math.min(compact?W*.59:365,W-24),px=W-pw-12,py=compact?88:100;
+ panel(px,py,pw,compact?104:116);
+ text("CURRENT COMMISSION",px+13,py+17,8,"#a9977d","left",700);
+ text(orderTitle,px+13,py+37,compact?12:15,"#f4c88e","left",700);
+ text(`素材 ${metal.name}  ·  品質目標 ${wantQuality}  ·  ${orderValue}G`,px+13,py+58,compact?9:11,"#c8d4d2");
+ text(`納期 残り ${deadline}日  ·  相場 ×${market.toFixed(2)}`,px+13,py+76,compact?9:11,"#b3c1c1");
+ text(eventText,px+13,py+(compact?94:99),compact?9:10,"#e9a77c");
+ // Equipment strip, left side.
+ const equipY=H-(small?92:104),equipW=compact?Math.min(W-24,330):350;
+ const bx=12;
+ panel(bx,equipY-26,equipW,small?88:96);
+ text("WORKSHOP · EQUIPMENT",bx+12,equipY-10,8,"#b7a184","left",700);
+ const gap=7,each=(equipW-24-gap*2)/3;
+ button(bx+12,equipY+5,each,small?32:38,"鉱石 18G",()=>buy("ore"),"補充");
+ button(bx+12+each+gap,equipY+5,each,small?32:38,"炉改良 55G",()=>buy("furnace"),"強化");
+ button(bx+12+(each+gap)*2,equipY+5,each,small?32:38,"金床 48G",()=>buy("anvil"),"強化");
+ // Main work console, centered along the lower edge.
+ const w=Math.min(compact?W-24:560,W-24),x=(W-w)/2,y=H-(small?78:91);
+ panel(x,y,w,small?66:78);
+ const names={heat:"加熱",forge:"鍛造",quench:"焼き入れ",grind:"研磨",deliver:"納品"};
+ const labels={heat:"炉を熱する",forge:"ハンマーで打つ",quench:"水槽で焼き入れ",grind:"刃を研ぐ",deliver:"完成品を納品"};
+ text("WORK STAGE",x+14,y+15,8,"#a8957c","left",700);
+ text(names[stage],x+14,y+36,compact?13:15,"#f5d6a1","left",700);
+ // Temperature / quality meter.
+ const meterX=x+Math.min(112,w*.25),meterW=Math.max(70,w*.32),meterY=y+(small?43:52);
+ const value=stage==="grind"?clamp(grind,0,1):clamp(temperature/metal.melt,0,1);
+ rounded(meterX,meterY,meterW,7,4,"#292a30",null);
+ const mg=ctx.createLinearGradient(meterX,0,meterX+meterW,0);mg.addColorStop(0,"#c45a32");mg.addColorStop(1,"#ffd27b");
+ rounded(meterX,meterY,meterW*value,7,4,mg,null);
+ text(stage==="grind"?"仕上げ":`温度 ${Math.round(temperature)}°`,meterX,meterY-10,8,"#b8aaa0","left");
+ button(x+w-150,y+10,136,small?46:56,labels[stage],()=>stage==="heat"?(temperature=Math.min(metal.melt+80,temperature+115),tone(180,.13,"sawtooth")):stageAction(),"SPACE / TAP");
+}
 function drawParticles(dt){for(let p of particles){p.life-=dt;p.vy+=260*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0)}
 function overlay(title,subtitle,lines=[]){ctx.fillStyle="rgba(5,7,13,.77)";ctx.fillRect(0,0,W,H);let bw=Math.min(570,W-30),bh=Math.min(410,H-30),x=(W-bw)/2,y=(H-bh)/2;rounded(x,y,bw,bh,18,"#191923","#a27a53");text(title,W/2,y+55,Math.min(36,W*.08),"#ffc27e","center",800);text(subtitle,W/2,y+100,15,"#e2d9c9","center");lines.forEach((s,i)=>text(s,W/2,y+145+i*28,Math.min(14,W*.04),i===0?"#8bdde4":"#d4c9b5","center"));button(W/2-110,y+bh-65,220,48,screen==="title"?"工房を開く":"もう一度",()=>screen==="paused"?togglePause():begin());}
 function draw(t,dt){ctx.save();if(shake>0)ctx.translate(rand(-3,3)*shake*6,rand(-3,3)*shake*6);drawScene(t);drawParticles(dt);ctx.restore();if(screen==="play"||screen==="paused")drawHUD();if(screen==="title")overlay("IRON & EMBER","灰燼の鍛冶屋 — 8つの依頼を仕上げ、名工を目指せ。",["加熱 → 鍛造 → 焼き入れ → 研磨 → 納品","クリック / タップで操作、Spaceで工程を進める","右上で時間停止・1×・2×・3×を切替","1日＝実時間15分（1×）　P / Esc：一時停止　M：音","最高売上 "+best+"G"]);if(screen==="paused")overlay("ひと休み","工房の時間が止まりました。",["P / Esc で再開"]);if(screen==="over")overlay("工房を閉じた","売上 "+score+"G　 · 最高 "+best+"G",["また挑戦しよう。"]);if(screen==="win")overlay("名工の称号！","8つの依頼を完遂。売上 "+score+"G",["評判 "+rep+"　 · 最高 "+best+"G"])}
