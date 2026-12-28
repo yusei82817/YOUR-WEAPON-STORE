@@ -1,5 +1,8 @@
 (()=>{"use strict";
 const canvas=document.querySelector("#game"),ctx=canvas.getContext("2d");
+const workshopAssets={furnace:new Image(),anvil:new Image()};
+workshopAssets.furnace.src="./釜.png";workshopAssets.anvil.src="./金床.png";
+function drawWorkshopAsset(img,cx,bottom,maxW,maxH){if(!img.complete||!img.naturalWidth||!img.naturalHeight)return;const scale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);const w=img.naturalWidth*scale,h=img.naturalHeight*scale;ctx.drawImage(img,cx-w/2,bottom-h,w,h)}
 let W=0,H=0,D=1,last=0,screen="title",muted=false,audio=null,shake=0;
 let best=0;try{best=+(localStorage.getItem("ironEmberBest")||0)}catch(e){}
 let year=1,month=1,day=1,minute=8*60,weekday=0,speed=1,dayFraction=0,forgeAnimTime=0;
@@ -74,31 +77,14 @@ function drawScene(t){
  const glow=ctx.createRadialGradient(fx,fy,4,fx,fy,glowR);
  glow.addColorStop(0,"rgba(255,112,34,.34)");glow.addColorStop(.45,"rgba(190,62,24,.16)");glow.addColorStop(1,"rgba(255,60,20,0)");
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
- // Furnace masonry and arched fire mouth.
- const fw=Math.min(W*.17,170),fh=Math.min(H*.28,150);
- const stone=ctx.createLinearGradient(fx-fw/2,fy-fh/2,fx+fw/2,fy+fh/2);
- stone.addColorStop(0,"#5d4b4a");stone.addColorStop(.5,"#342c32");stone.addColorStop(1,"#201f27");
- rounded(fx-fw/2,fy-fh*.47,fw,fh,8,stone,"#8c6a54");
- for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-  ctx.strokeStyle="rgba(190,148,117,.22)";ctx.strokeRect(fx-fw/2+col*fw/3+2,fy-fh*.47+row*fh/3+2,fw/3-4,fh/3-4);
- }
- const mouth=ctx.createRadialGradient(fx,fy,3,fx,fy,fh*.43);
- mouth.addColorStop(0,"#fff1a0");mouth.addColorStop(.28,"#ffb13d");mouth.addColorStop(.68,"#e94e1e");mouth.addColorStop(1,"#17151b");
- ctx.fillStyle=mouth;ctx.beginPath();ctx.ellipse(fx,fy+fh*.04,fw*.34,fh*.39,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#17171d";ctx.lineWidth=8;ctx.beginPath();ctx.ellipse(fx,fy+fh*.04,fw*.36,fh*.41,0,0,Math.PI*2);ctx.stroke();
- // Animated flame tongues.
- for(let i=0;i<5;i++){const wob=Math.sin(t*5+i*1.7)*4;ctx.fillStyle=i%2?"#ff7a27":"#ffe18a";ctx.beginPath();ctx.ellipse(fx+(i-2)*fw*.095+wob,fy+fh*.13,fw*.055,fh*(.13+Math.sin(t*7+i)*.025),-.18,0,Math.PI*2);ctx.fill()}
- // Chimney and smoke wisps.
- ctx.fillStyle="#332b31";ctx.fillRect(fx-fw*.27,fy-fh*.92,fw*.54,fh*.55);
- for(let i=0;i<5;i++){const sy=fy-fh*.8-i*H*.065,sx=fx+Math.sin(t*.45+i)*12;ctx.fillStyle="rgba(155,150,151,"+(.055-i*.007)+")";ctx.beginPath();ctx.ellipse(sx,sy,12+i*5,18+i*5,.1,0,Math.PI*2);ctx.fill()}
- // Anvil and wooden block, with metal highlights.
- const ax=W*.51,ay=floor-H*.12;
- ctx.fillStyle="#1a1719";ctx.fillRect(ax-52,ay+18,104,22);
- let block=ctx.createLinearGradient(ax-45,ay,ax+45,ay+40);block.addColorStop(0,"#67442e");block.addColorStop(1,"#30231e");
- ctx.fillStyle=block;ctx.fillRect(ax-45,ay+4,90,40);
- let metal=ctx.createLinearGradient(ax-62,ay-24,ax+62,ay+3);metal.addColorStop(0,"#9caeb3");metal.addColorStop(.45,"#526b78");metal.addColorStop(1,"#c0c9c5");
- ctx.fillStyle=metal;ctx.beginPath();ctx.moveTo(ax-65,ay-24);ctx.lineTo(ax+65,ay-24);ctx.lineTo(ax+52,ay+2);ctx.lineTo(ax-52,ay+2);ctx.closePath();ctx.fill();
- ctx.fillStyle="#d4dedb";ctx.fillRect(ax-42,ay-22,85,3);
+ // DolaAI furnace asset. Keep the animated fire overlay separate.
+ drawWorkshopAsset(workshopAssets.furnace,fx,floor+2,Math.min(W*.23,300),Math.min(H*.43,360));
+ // Animated flame tongues, layered over the furnace opening.
+ for(let i=0;i<5;i++){const wob=Math.sin(t*5+i*1.7)*4;ctx.fillStyle=i%2?"#ff7a27":"#ffe18a";ctx.beginPath();ctx.ellipse(fx+(i-2)*Math.min(W*.23,300)*.095+wob,fy+H*.035,Math.max(5,W*.23*.055),Math.max(10,H*.28*(.13+Math.sin(t*7+i)*.025)),-.18,0,Math.PI*2);ctx.fill()}
+ // Smoke wisps rise above the DolaAI furnace asset.
+ for(let i=0;i<5;i++){const sy=fy-H*.22-i*H*.045,sx=fx+Math.sin(t*.45+i)*12;ctx.fillStyle="rgba(155,150,151,"+(.055-i*.007)+")";ctx.beginPath();ctx.ellipse(sx,sy,12+i*5,18+i*5,.1,0,Math.PI*2);ctx.fill()}
+ // DolaAI anvil asset, bottom-aligned on its work surface.
+ drawWorkshopAsset(workshopAssets.anvil,ax,floor-H*.045,Math.min(W*.24,310),Math.min(H*.25,190));
  // Water trough with wooden staves and reflective water.
  const tx=W*.81,ty=floor-H*.12,tw=Math.min(W*.06,80),th=H*.12;
  let tub=ctx.createLinearGradient(tx-tw/2,ty,tx+tw/2,ty);tub.addColorStop(0,"#38261e");tub.addColorStop(.25,"#9a6845");tub.addColorStop(1,"#543728");
