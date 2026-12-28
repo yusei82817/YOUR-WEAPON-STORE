@@ -95,37 +95,51 @@ function drawScene(t){
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
  // DolaAI furnace asset. Keep the animated fire overlay separate.
  drawWorkshopAsset(workshopAssets.furnace,fx,floor+2,Math.min(W*.23,300),Math.min(H*.43,360));
- // Living forge flame: a connected silhouette with independently wavering tongues.
- const flameW=Math.min(W*.23,300)*.54,flameH=Math.min(H*.43,360)*.34;
- const flameX=fx,flameY=fy+H*.035,phase=t*4.8;
- // Warm light pools inside the furnace mouth.
- const fireGlow=ctx.createRadialGradient(flameX,flameY+flameH*.55,2,flameX,flameY+flameH*.45,flameW*.95);
- fireGlow.addColorStop(0,"rgba(255,218,103,.62)");fireGlow.addColorStop(.45,"rgba(255,105,25,.28)");fireGlow.addColorStop(1,"rgba(255,65,12,0)");
- ctx.fillStyle=fireGlow;ctx.beginPath();ctx.ellipse(flameX,flameY+flameH*.52,flameW*.95,flameH*.9,0,0,Math.PI*2);ctx.fill();
- // Outer orange body, with a broad base and pointed, bending tips.
- ctx.fillStyle="#d94a16";ctx.beginPath();
- ctx.moveTo(flameX-flameW*.48,flameY+flameH);
- ctx.bezierCurveTo(flameX-flameW*.64,flameY+flameH*.62,flameX-flameW*.35,flameY+flameH*.38,flameX-flameW*.22+Math.sin(phase)*flameW*.10,flameY+flameH*.12);
- ctx.bezierCurveTo(flameX-flameW*.04,flameY+flameH*.27,flameX+flameW*.02,flameY+flameH*.42,flameX+flameW*.10+Math.sin(phase+1.8)*flameW*.09,flameY+flameH*.02);
- ctx.bezierCurveTo(flameX+flameW*.34,flameY+flameH*.34,flameX+flameW*.18,flameY+flameH*.55,flameX+flameW*.43+Math.sin(phase+3)*flameW*.06,flameY+flameH*.25);
- ctx.bezierCurveTo(flameX+flameW*.62,flameY+flameH*.65,flameX+flameW*.53,flameY+flameH*.86,flameX+flameW*.48,flameY+flameH);
+ // High-visual forge fire: layered tongues, hot core, embers and heat distortion.
+ const flameW=Math.min(W*.23,300)*.62,flameH=Math.min(H*.43,360)*.43;
+ const flameX=fx,flameY=fy+H*.025,phase=t*5.2;
+ // Broad, pulsing light cast by the furnace.
+ const pulse=.92+Math.sin(t*3.1)*.08;
+ ctx.save();ctx.globalCompositeOperation="screen";
+ const halo=ctx.createRadialGradient(flameX,flameY+flameH*.63,2,flameX,flameY+flameH*.55,flameW*1.75);
+ halo.addColorStop(0,"rgba(255,221,112,"+(.52*pulse)+")");halo.addColorStop(.28,"rgba(255,112,25,.28)");halo.addColorStop(.68,"rgba(222,54,13,.10)");halo.addColorStop(1,"rgba(255,50,0,0)");
+ ctx.fillStyle=halo;ctx.beginPath();ctx.ellipse(flameX,flameY+flameH*.58,flameW*1.7,flameH*1.22,0,0,Math.PI*2);ctx.fill();
+ // Deep red base with multiple independently moving flame peaks.
+ const outer=ctx.createLinearGradient(0,flameY,0,flameY+flameH);outer.addColorStop(0,"#ffb33b");outer.addColorStop(.24,"#ff681b");outer.addColorStop(.72,"#c92d12");outer.addColorStop(1,"#651b12");
+ ctx.fillStyle=outer;ctx.beginPath();
+ ctx.moveTo(flameX-flameW*.55,flameY+flameH);
+ ctx.bezierCurveTo(flameX-flameW*.72,flameY+flameH*.72,flameX-flameW*.52,flameY+flameH*.48,flameX-flameW*.43+Math.sin(phase*.91)*flameW*.12,flameY+flameH*.22);
+ ctx.bezierCurveTo(flameX-flameW*.25,flameY+flameH*.34,flameX-flameW*.27,flameY+flameH*.56,flameX-flameW*.12+Math.sin(phase*1.13+1)*flameW*.11,flameY+flameH*.04);
+ ctx.bezierCurveTo(flameX+flameW*.04,flameY+flameH*.27,flameX+flameW*.04,flameY+flameH*.48,flameX+flameW*.18+Math.sin(phase*1.07+2)*flameW*.10,flameY+flameH*.14);
+ ctx.bezierCurveTo(flameX+flameW*.36,flameY+flameH*.34,flameX+flameW*.32,flameY+flameH*.59,flameX+flameW*.43+Math.sin(phase*.87+3)*flameW*.09,flameY+flameH*.27);
+ ctx.bezierCurveTo(flameX+flameW*.64,flameY+flameH*.55,flameX+flameW*.67,flameY+flameH*.82,flameX+flameW*.55,flameY+flameH);
  ctx.closePath();ctx.fill();
- // Bright inner flame, narrower and faster.
- ctx.fillStyle="#ff9a27";ctx.beginPath();
- ctx.moveTo(flameX-flameW*.34,flameY+flameH);
- ctx.bezierCurveTo(flameX-flameW*.40,flameY+flameH*.67,flameX-flameW*.12,flameY+flameH*.51,flameX-flameW*.08+Math.sin(phase+1)*flameW*.07,flameY+flameH*.28);
- ctx.bezierCurveTo(flameX+flameW*.16,flameY+flameH*.45,flameX+flameW*.08,flameY+flameH*.62,flameX+flameW*.25+Math.sin(phase+2.5)*flameW*.05,flameY+flameH*.42);
- ctx.bezierCurveTo(flameX+flameW*.40,flameY+flameH*.75,flameX+flameW*.30,flameY+flameH*.91,flameX+flameW*.34,flameY+flameH);
+ // Golden middle layer, offset from the outer silhouette.
+ const gold=ctx.createLinearGradient(0,flameY+flameH*.12,0,flameY+flameH);gold.addColorStop(0,"#fff2a0");gold.addColorStop(.2,"#ffc13b");gold.addColorStop(.66,"#ff7418");gold.addColorStop(1,"#e33c12");
+ ctx.fillStyle=gold;ctx.beginPath();ctx.moveTo(flameX-flameW*.39,flameY+flameH);
+ ctx.bezierCurveTo(flameX-flameW*.48,flameY+flameH*.69,flameX-flameW*.22,flameY+flameH*.55,flameX-flameW*.24+Math.sin(phase+1)*flameW*.08,flameY+flameH*.28);
+ ctx.bezierCurveTo(flameX-flameW*.04,flameY+flameH*.39,flameX+flameW*.01,flameY+flameH*.55,flameX+flameW*.08+Math.sin(phase*1.2+2)*flameW*.07,flameY+flameH*.24);
+ ctx.bezierCurveTo(flameX+flameW*.30,flameY+flameH*.48,flameX+flameW*.17,flameY+flameH*.72,flameX+flameW*.36,flameY+flameH);
  ctx.closePath();ctx.fill();
- // Pale-hot core flickers at the base.
- ctx.fillStyle="#ffe58a";ctx.beginPath();ctx.moveTo(flameX-flameW*.20,flameY+flameH*.94);
- ctx.bezierCurveTo(flameX-flameW*.25,flameY+flameH*.72,flameX-flameW*.05,flameY+flameH*.63,flameX+Math.sin(phase*1.4)*flameW*.08,flameY+flameH*.48);
- ctx.bezierCurveTo(flameX+flameW*.22,flameY+flameH*.70,flameX+flameW*.17,flameY+flameH*.84,flameX+flameW*.20,flameY+flameH*.94);
- ctx.closePath();ctx.fill();
- // Subtle heat shimmer just above the flame.
- ctx.strokeStyle="rgba(255,188,93,.22)";ctx.lineWidth=2;
- for(let i=0;i<3;i++){const hx=flameX+(i-1)*flameW*.25+Math.sin(phase+i)*4,hy=flameY-flameH*.10-i*5;
- ctx.beginPath();ctx.moveTo(hx,hy+9);ctx.quadraticCurveTo(hx+Math.sin(phase+i*2)*7,hy,hx+Math.cos(phase+i)*5,hy-10);ctx.stroke()}
+ // White-hot central core.
+ const core=ctx.createLinearGradient(0,flameY+flameH*.42,0,flameY+flameH);core.addColorStop(0,"#fff9cf");core.addColorStop(.38,"#ffe77b");core.addColorStop(1,"#ff9b25");
+ ctx.fillStyle=core;ctx.beginPath();ctx.moveTo(flameX-flameW*.19,flameY+flameH*.96);
+ ctx.bezierCurveTo(flameX-flameW*.29,flameY+flameH*.72,flameX-flameW*.09,flameY+flameH*.65,flameX+Math.sin(phase*1.4)*flameW*.035,flameY+flameH*.43);
+ ctx.bezierCurveTo(flameX+flameW*.19,flameY+flameH*.64,flameX+flameW*.24,flameY+flameH*.79,flameX+flameW*.19,flameY+flameH*.96);ctx.closePath();ctx.fill();
+ // Thin, fast tongues lick above the main body.
+ for(let i=0;i<4;i++){const x=flameX+(i-1.5)*flameW*.24,lean=Math.sin(phase*1.35+i*2.1)*flameW*.10,h=flameH*(.23+.07*Math.sin(phase+i*1.7));
+ const tongue=ctx.createLinearGradient(0,flameY+flameH-h,0,flameY+flameH*.82);tongue.addColorStop(0,"rgba(255,246,174,0)");tongue.addColorStop(.25,"rgba(255,205,71,.88)");tongue.addColorStop(1,"rgba(255,90,15,.12)");
+ ctx.fillStyle=tongue;ctx.beginPath();ctx.moveTo(x-flameW*.075,flameY+flameH*.84);ctx.quadraticCurveTo(x-flameW*.10+lean*.2,flameY+flameH-h*.45,x+lean,flameY+flameH-h);ctx.quadraticCurveTo(x+flameW*.13+lean,flameY+flameH-h*.38,x+flameW*.075,flameY+flameH*.84);ctx.closePath();ctx.fill()}
+ // Glowing embers rise, drift and fade. Time-derived motion keeps both views deterministic.
+ for(let i=0;i<18;i++){const seed=i*17.31,life=((t*.72+i*.173)%1),rise=life*(flameH*1.7+H*.08);
+ const ex=flameX+Math.sin(seed+life*5)*flameW*(.25+life*.45),ey=flameY+flameH*.82-rise;
+ const radius=1.1+(i%4)*.55,alpha=(1-life)*(.35+(i%3)*.16);
+ ctx.fillStyle="rgba(255,"+(125+i%4*28)+",45,"+alpha+")";ctx.beginPath();ctx.arc(ex,ey,radius,0,Math.PI*2);ctx.fill()}
+ // Wavy heat refraction above the fire.
+ ctx.globalCompositeOperation="source-over";ctx.lineWidth=2;
+ for(let i=0;i<5;i++){const hx=flameX+(i-2)*flameW*.24+Math.sin(phase*.55+i)*5,hy=flameY-flameH*.08-i*4;
+ ctx.strokeStyle="rgba(255,190,105,"+(.08+(i%2)*.045)+")";ctx.beginPath();ctx.moveTo(hx,hy+13);ctx.bezierCurveTo(hx-8,hy+4,hx+9,hy-2,hx+Math.sin(phase+i)*6,hy-16);ctx.stroke()}
+ ctx.restore();
  // Smoke wisps rise above the DolaAI furnace asset.
  for(let i=0;i<5;i++){const sy=fy-H*.22-i*H*.045,sx=fx+Math.sin(t*.45+i)*12;ctx.fillStyle="rgba(155,150,151,"+(.055-i*.007)+")";ctx.beginPath();ctx.ellipse(sx,sy,12+i*5,18+i*5,.1,0,Math.PI*2);ctx.fill()}
  // DolaAI anvil asset, bottom-aligned on its work surface.
