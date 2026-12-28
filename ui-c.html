@@ -89,21 +89,21 @@ function drawScene(t){
  ctx.fillStyle="#80604b";ctx.fillRect(0,floor-5,W,6);ctx.fillStyle="rgba(255,211,158,.22)";ctx.fillRect(0,floor-5,W,1);
  for(let i=1;i<9;i++){let y=floor+(H-floor)*i/9;ctx.strokeStyle="rgba(193,151,111,.07)";ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
  // Furnace glow.
- const fx=W*.18,fy=H*.57,ax=W*.52,glowR=Math.min(W,H)*.34;
+ const fx=W*.18,fy=H*.57,ax=W*.52,glowR=Math.min(W,H)*.14;
  const glow=ctx.createRadialGradient(fx,fy,4,fx,fy,glowR);
  glow.addColorStop(0,"rgba(255,112,34,.34)");glow.addColorStop(.45,"rgba(190,62,24,.16)");glow.addColorStop(1,"rgba(255,60,20,0)");
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
  // DolaAI furnace asset. Keep the animated fire overlay separate.
  drawWorkshopAsset(workshopAssets.furnace,fx,floor+2,Math.min(W*.23,300),Math.min(H*.43,360));
  // High-visual forge fire: layered tongues, hot core, embers and heat distortion.
- const flameW=Math.min(W*.23,300)*.62,flameH=Math.min(H*.43,360)*.43;
- const flameX=fx,flameY=fy+H*.025,phase=t*5.2;
+ const flameW=Math.min(W*.23,300)*.22,flameH=Math.min(H*.43,360)*.16;
+ const flameX=fx,flameY=H*.455,phase=t*5.2;
  // Broad, pulsing light cast by the furnace.
  const pulse=.92+Math.sin(t*3.1)*.08;
  ctx.save();ctx.globalCompositeOperation="screen";
- const halo=ctx.createRadialGradient(flameX,flameY+flameH*.63,2,flameX,flameY+flameH*.55,flameW*1.75);
+ const halo=ctx.createRadialGradient(flameX,flameY+flameH*.63,2,flameX,flameY+flameH*.55,flameW*1.35);
  halo.addColorStop(0,"rgba(255,221,112,"+(.52*pulse)+")");halo.addColorStop(.28,"rgba(255,112,25,.28)");halo.addColorStop(.68,"rgba(222,54,13,.10)");halo.addColorStop(1,"rgba(255,50,0,0)");
- ctx.fillStyle=halo;ctx.beginPath();ctx.ellipse(flameX,flameY+flameH*.58,flameW*1.7,flameH*1.22,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=halo;ctx.beginPath();ctx.ellipse(flameX,flameY+flameH*.58,flameW*1.25,flameH*.95,0,0,Math.PI*2);ctx.fill();
  // Deep red base with multiple independently moving flame peaks.
  const outer=ctx.createLinearGradient(0,flameY,0,flameY+flameH);outer.addColorStop(0,"#ffb33b");outer.addColorStop(.24,"#ff681b");outer.addColorStop(.72,"#c92d12");outer.addColorStop(1,"#651b12");
  ctx.fillStyle=outer;ctx.beginPath();
@@ -131,7 +131,7 @@ function drawScene(t){
  const tongue=ctx.createLinearGradient(0,flameY+flameH-h,0,flameY+flameH*.82);tongue.addColorStop(0,"rgba(255,246,174,0)");tongue.addColorStop(.25,"rgba(255,205,71,.88)");tongue.addColorStop(1,"rgba(255,90,15,.12)");
  ctx.fillStyle=tongue;ctx.beginPath();ctx.moveTo(x-flameW*.075,flameY+flameH*.84);ctx.quadraticCurveTo(x-flameW*.10+lean*.2,flameY+flameH-h*.45,x+lean,flameY+flameH-h);ctx.quadraticCurveTo(x+flameW*.13+lean,flameY+flameH-h*.38,x+flameW*.075,flameY+flameH*.84);ctx.closePath();ctx.fill()}
  // Glowing embers rise, drift and fade. Time-derived motion keeps both views deterministic.
- for(let i=0;i<18;i++){const seed=i*17.31,life=((t*.72+i*.173)%1),rise=life*(flameH*1.7+H*.08);
+ for(let i=0;i<18;i++){const seed=i*17.31,life=((t*.72+i*.173)%1),rise=life*(H*.20);
  const ex=flameX+Math.sin(seed+life*5)*flameW*(.25+life*.45),ey=flameY+flameH*.82-rise;
  const radius=1.1+(i%4)*.55,alpha=(1-life)*(.35+(i%3)*.16);
  ctx.fillStyle="rgba(255,"+(125+i%4*28)+",45,"+alpha+")";ctx.beginPath();ctx.arc(ex,ey,radius,0,Math.PI*2);ctx.fill()}
@@ -141,9 +141,9 @@ function drawScene(t){
  ctx.strokeStyle="rgba(255,190,105,"+(.08+(i%2)*.045)+")";ctx.beginPath();ctx.moveTo(hx,hy+13);ctx.bezierCurveTo(hx-8,hy+4,hx+9,hy-2,hx+Math.sin(phase+i)*6,hy-16);ctx.stroke()}
  ctx.restore();
  // Smoke wisps rise above the DolaAI furnace asset.
- for(let i=0;i<5;i++){const sy=fy-H*.22-i*H*.045,sx=fx+Math.sin(t*.45+i)*12;ctx.fillStyle="rgba(155,150,151,"+(.055-i*.007)+")";ctx.beginPath();ctx.ellipse(sx,sy,12+i*5,18+i*5,.1,0,Math.PI*2);ctx.fill()}
+ for(let i=0;i<5;i++){const sy=H*.435-i*H*.032+Math.sin(t*.6+i)*5,sx=fx+Math.sin(t*.45+i)*9;ctx.fillStyle="rgba(155,150,151,"+(.055-i*.007)+")";ctx.beginPath();ctx.ellipse(sx,sy,12+i*5,18+i*5,.1,0,Math.PI*2);ctx.fill()}
  // DolaAI anvil asset, bottom-aligned on its work surface.
- drawWorkshopAsset(workshopAssets.anvil,ax,floor-H*.045,Math.min(W*.24,310),Math.min(H*.25,190));
+ drawWorkshopAsset(workshopAssets.anvil,ax,floor+2,Math.min(W*.24,310),Math.min(H*.25,190));
  // Water trough with wooden staves and reflective water.
  const tx=W*.81,ty=floor-H*.12,tw=Math.min(W*.06,80),th=H*.12;
  let tub=ctx.createLinearGradient(tx-tw/2,ty,tx+tw/2,ty);tub.addColorStop(0,"#38261e");tub.addColorStop(.25,"#9a6845");tub.addColorStop(1,"#543728");
