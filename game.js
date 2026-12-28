@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const canvas=document.querySelector("#game"),ctx=canvas.getContext("2d");
 const workshopAssets={furnace:new Image(),anvil:new Image()};
-workshopAssets.furnace.src="./釜.png";workshopAssets.anvil.src="./金床.png";
+workshopAssets.furnace.onerror=()=>console.error("Failed to load furnace asset: ./釜.png");workshopAssets.anvil.onerror=()=>console.error("Failed to load anvil asset: ./金床.png");workshopAssets.furnace.src="./釜.png";workshopAssets.anvil.src="./金床.png";
 function drawWorkshopAsset(img,cx,bottom,maxW,maxH){if(!img.complete||!img.naturalWidth||!img.naturalHeight)return;const scale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);const w=img.naturalWidth*scale,h=img.naturalHeight*scale;ctx.drawImage(img,cx-w/2,bottom-h,w,h)}
 let W=0,H=0,D=1,last=0,screen="title",muted=false,audio=null,shake=0;
 let best=0;try{best=+(localStorage.getItem("ironEmberBest")||0)}catch(e){}
@@ -73,7 +73,7 @@ function drawScene(t){
  ctx.fillStyle="#80604b";ctx.fillRect(0,floor-5,W,6);ctx.fillStyle="rgba(255,211,158,.22)";ctx.fillRect(0,floor-5,W,1);
  for(let i=1;i<9;i++){let y=floor+(H-floor)*i/9;ctx.strokeStyle="rgba(193,151,111,.07)";ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
  // Furnace glow.
- const fx=W*.18,fy=H*.57,glowR=Math.min(W,H)*.34;
+ const fx=W*.18,fy=H*.57,ax=W*.52,glowR=Math.min(W,H)*.34;
  const glow=ctx.createRadialGradient(fx,fy,4,fx,fy,glowR);
  glow.addColorStop(0,"rgba(255,112,34,.34)");glow.addColorStop(.45,"rgba(190,62,24,.16)");glow.addColorStop(1,"rgba(255,60,20,0)");
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
