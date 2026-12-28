@@ -107,21 +107,53 @@ function drawScene(t){
  // Tool rack / shelves.
  ctx.fillStyle="#38251e";ctx.fillRect(W*.43,H*.28,W*.2,8);
  for(let i=0;i<4;i++){let x=W*.45+i*W*.045;ctx.fillStyle="#a5b3b6";ctx.fillRect(x,H*.22,8,45);ctx.fillStyle="#49352a";ctx.fillRect(x-4,H*.22+37,16,7)}
- // Smith, drawn with layered clothing, face, hair and apron.
- const sx=W*.36,sy=floor-H*.12;
- ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(sx,sy+48,32,8,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#211c20";ctx.fillRect(sx-21,sy+12,16,42);ctx.fillRect(sx+5,sy+12,16,42);
- ctx.fillStyle="#4b3028";ctx.fillRect(sx-25,sy-45,50,63);
- ctx.fillStyle="#75513c";ctx.fillRect(sx-17,sy-39,34,48);
- ctx.fillStyle="#c99570";ctx.beginPath();ctx.arc(sx,sy-62,19,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#302326";ctx.beginPath();ctx.arc(sx,sy-68,20,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(sx-20,sy-69,9,15);
- ctx.fillStyle="#3b2927";ctx.fillRect(sx-13,sy-66,27,8);
- ctx.fillStyle="#79c9d1";ctx.fillRect(sx-12,sy-60,10,6);ctx.fillRect(sx+3,sy-60,10,6);
- ctx.strokeStyle="#312321";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx-2,sy-47);ctx.lineTo(sx+7,sy-45);ctx.stroke();
- // Moving hammer.
- ctx.save();ctx.translate(sx+27,sy-35);ctx.rotate(Math.sin(forgeAnimTime*5)*.36);
- ctx.fillStyle="#5a3928";ctx.fillRect(-3,-34,6,43);
- let head=ctx.createLinearGradient(-15,-45,15,-30);head.addColorStop(0,"#d2d5ce");head.addColorStop(1,"#64727a");ctx.fillStyle=head;ctx.fillRect(-16,-48,32,16);ctx.restore();
+ // Smith: rounded pixel-art anatomy, visible arms and detailed face.
+ const sx=W*.36,sy=floor-H*.12,swing=Math.sin(forgeAnimTime*5)*.36;
+ ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(sx,sy+48,34,9,0,0,Math.PI*2);ctx.fill();
+ // Legs and boots.
+ rounded(sx-19,sy+5,16,43,7,"#292a30","#17171b");rounded(sx+3,sy+5,16,43,7,"#292a30","#17171b");
+ rounded(sx-22,sy+39,20,13,5,"#493329","#211b1b");rounded(sx+1,sy+39,21,13,5,"#493329","#211b1b");
+ ctx.fillStyle="rgba(210,183,151,.22)";ctx.fillRect(sx-16,sy+12,2,25);ctx.fillRect(sx+7,sy+12,2,25);
+ // Resting arm, drawn behind the coat.
+ ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#392820";ctx.lineWidth=13;
+ ctx.beginPath();ctx.moveTo(sx-17,sy-34);ctx.quadraticCurveTo(sx-34,sy-21,sx-29,sy-4);ctx.stroke();
+ ctx.strokeStyle="#80513b";ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(sx-29,sy-5);ctx.quadraticCurveTo(sx-30,sy+1,sx-23,sy+4);ctx.stroke();
+ ctx.fillStyle="#d59b73";ctx.beginPath();ctx.ellipse(sx-22,sy+5,5,6,-.3,0,Math.PI*2);ctx.fill();
+ // Coat with rounded shoulders and waist.
+ let coat=ctx.createLinearGradient(sx-24,sy-40,sx+24,sy+12);coat.addColorStop(0,"#8b6045");coat.addColorStop(.48,"#684632");coat.addColorStop(1,"#493027");
+ ctx.fillStyle="#30221f";ctx.beginPath();ctx.moveTo(sx-18,sy-43);ctx.quadraticCurveTo(sx-29,sy-42,sx-30,sy-27);ctx.lineTo(sx-25,sy+13);ctx.quadraticCurveTo(sx,sy+22,sx+25,sy+13);ctx.lineTo(sx+29,sy-27);ctx.quadraticCurveTo(sx+26,sy-42,sx+16,sy-43);ctx.closePath();ctx.fill();
+ ctx.fillStyle=coat;ctx.beginPath();ctx.moveTo(sx-17,sy-39);ctx.quadraticCurveTo(sx-25,sy-38,sx-25,sy-25);ctx.lineTo(sx-21,sy+9);ctx.quadraticCurveTo(sx,sy+16,sx+21,sy+9);ctx.lineTo(sx+25,sy-25);ctx.quadraticCurveTo(sx+24,sy-38,sx+15,sy-39);ctx.closePath();ctx.fill();
+ // Apron, seams and pocket.
+ rounded(sx-16,sy-27,32,34,5,"#a17453","#4c3328");ctx.strokeStyle="rgba(235,194,148,.35)";ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(sx-11,sy-22);ctx.lineTo(sx-11,sy+2);ctx.quadraticCurveTo(sx,sy+7,sx+11,sy+2);ctx.lineTo(sx+11,sy-22);ctx.stroke();
+ rounded(sx-7,sy-2,14,8,2,"#80583f","#4a332a");
+ // Neck, ears, face.
+ rounded(sx-7,sy-51,14,13,5,"#bd805d",null);
+ ctx.fillStyle="#211b1d";ctx.beginPath();ctx.ellipse(sx,sy-66,21,23,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#d9a078";ctx.beginPath();ctx.ellipse(sx,sy-63,18,20,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#c98b67";ctx.beginPath();ctx.ellipse(sx-17,sy-62,4,6,0,0,Math.PI*2);ctx.ellipse(sx+17,sy-62,4,6,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="rgba(190,91,72,.22)";ctx.beginPath();ctx.ellipse(sx-10,sy-55,5,2,0,0,Math.PI*2);ctx.ellipse(sx+10,sy-55,5,2,0,0,Math.PI*2);ctx.fill();
+ // Curved pompadour, separate locks rather than a square block.
+ ctx.fillStyle="#292126";ctx.beginPath();ctx.moveTo(sx-19,sy-67);ctx.bezierCurveTo(sx-27,sy-91,sx-7,sy-101,sx+8,sy-91);ctx.bezierCurveTo(sx+23,sy-86,sx+23,sy-76,sx+17,sy-68);ctx.quadraticCurveTo(sx+4,sy-73,sx-4,sy-69);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#4b3434";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(sx-13,sy-82);ctx.quadraticCurveTo(sx-1,sy-94,sx+10,sy-83);ctx.moveTo(sx-17,sy-73);ctx.quadraticCurveTo(sx-7,sy-81,sx+2,sy-76);ctx.stroke();
+ // Rounded brass goggles with lens shine, bridge and strap.
+ ctx.strokeStyle="#5b392b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx-19,sy-68);ctx.lineTo(sx+19,sy-68);ctx.stroke();
+ rounded(sx-16,sy-68,15,11,4,"#a6e5e4","#b77d48");rounded(sx+1,sy-68,15,11,4,"#a6e5e4","#b77d48");
+ ctx.fillStyle="rgba(255,255,255,.55)";ctx.beginPath();ctx.ellipse(sx-11,sy-65,2,1.5,-.4,0,Math.PI*2);ctx.ellipse(sx+6,sy-65,2,1.5,-.4,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#b77d48";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx-1,sy-63);ctx.lineTo(sx+1,sy-63);ctx.stroke();
+ // Nose and fine curved mouth.
+ ctx.strokeStyle="#9b604b";ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(sx,sy-56);ctx.quadraticCurveTo(sx-2,sy-52,sx+2,sy-52);ctx.stroke();
+ ctx.strokeStyle="#57332e";ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(sx-3,sy-48);ctx.quadraticCurveTo(sx+2,sy-45,sx+7,sy-48);ctx.stroke();
+ // Raised arm and hammer rotate as one assembly; pause freezes forgeAnimTime.
+ ctx.save();ctx.translate(sx+17,sy-34);ctx.rotate(swing);
+ ctx.strokeStyle="#493027";ctx.lineWidth=13;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-1,1);ctx.quadraticCurveTo(7,-8,11,-18);ctx.stroke();
+ ctx.strokeStyle="#8b6045";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(7,-9);ctx.quadraticCurveTo(12,-19,12,-28);ctx.stroke();
+ ctx.strokeStyle="#d49a70";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(12,-25);ctx.lineTo(7,-32);ctx.stroke();
+ ctx.fillStyle="#68442d";rounded(3,-65,7,49,3,"#68442d","#35251f");
+ let head=ctx.createLinearGradient(-12,-73,24,-57);head.addColorStop(0,"#d8dfdc");head.addColorStop(.5,"#9eafb0");head.addColorStop(1,"#596b73");
+ rounded(-10,-76,34,17,4,head,"#52616a");
+ ctx.strokeStyle="#e1aa7e";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(6,-33);ctx.quadraticCurveTo(1,-29,7,-27);ctx.moveTo(9,-31);ctx.quadraticCurveTo(4,-26,10,-24);ctx.stroke();
+ ctx.restore();
  // Atmospheric shading and edge vignette.
  const vignette=ctx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.2,W/2,H*.45,Math.max(W,H)*.78);
  vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.44)");
