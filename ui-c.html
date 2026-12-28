@@ -97,7 +97,7 @@ function drawScene(t){
  drawWorkshopAsset(workshopAssets.furnace,fx,floor+2,Math.min(W*.23,300),Math.min(H*.43,360));
  // High-visual forge fire: layered tongues, hot core, embers and heat distortion.
  const flameW=Math.min(W*.23,300)*.22,flameH=Math.min(H*.43,360)*.16;
- const flameX=fx,flameY=H*.455,phase=t*5.2;
+ const flameX=fx,flameY=H*.48,phase=t*5.2;
  // Broad, pulsing light cast by the furnace.
  const pulse=.92+Math.sin(t*3.1)*.08;
  ctx.save();ctx.globalCompositeOperation="screen";
