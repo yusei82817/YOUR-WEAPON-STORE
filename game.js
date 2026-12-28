@@ -79,8 +79,37 @@ function drawScene(t){
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
  // DolaAI furnace asset. Keep the animated fire overlay separate.
  drawWorkshopAsset(workshopAssets.furnace,fx,floor+2,Math.min(W*.23,300),Math.min(H*.43,360));
- // Animated flame tongues, layered over the furnace opening.
- for(let i=0;i<5;i++){const wob=Math.sin(t*5+i*1.7)*4;ctx.fillStyle=i%2?"#ff7a27":"#ffe18a";ctx.beginPath();ctx.ellipse(fx+(i-2)*Math.min(W*.23,300)*.095+wob,fy+H*.035,Math.max(5,W*.23*.055),Math.max(10,H*.28*(.13+Math.sin(t*7+i)*.025)),-.18,0,Math.PI*2);ctx.fill()}
+ // Living forge flame: a connected silhouette with independently wavering tongues.
+ const flameW=Math.min(W*.23,300)*.54,flameH=Math.min(H*.43,360)*.34;
+ const flameX=fx,flameY=fy+H*.035,phase=t*4.8;
+ // Warm light pools inside the furnace mouth.
+ const fireGlow=ctx.createRadialGradient(flameX,flameY+flameH*.55,2,flameX,flameY+flameH*.45,flameW*.95);
+ fireGlow.addColorStop(0,"rgba(255,218,103,.62)");fireGlow.addColorStop(.45,"rgba(255,105,25,.28)");fireGlow.addColorStop(1,"rgba(255,65,12,0)");
+ ctx.fillStyle=fireGlow;ctx.beginPath();ctx.ellipse(flameX,flameY+flameH*.52,flameW*.95,flameH*.9,0,0,Math.PI*2);ctx.fill();
+ // Outer orange body, with a broad base and pointed, bending tips.
+ ctx.fillStyle="#d94a16";ctx.beginPath();
+ ctx.moveTo(flameX-flameW*.48,flameY+flameH);
+ ctx.bezierCurveTo(flameX-flameW*.64,flameY+flameH*.62,flameX-flameW*.35,flameY+flameH*.38,flameX-flameW*.22+Math.sin(phase)*flameW*.10,flameY+flameH*.12);
+ ctx.bezierCurveTo(flameX-flameW*.04,flameY+flameH*.27,flameX+flameW*.02,flameY+flameH*.42,flameX+flameW*.10+Math.sin(phase+1.8)*flameW*.09,flameY+flameH*.02);
+ ctx.bezierCurveTo(flameX+flameW*.34,flameY+flameH*.34,flameX+flameW*.18,flameY+flameH*.55,flameX+flameW*.43+Math.sin(phase+3)*flameW*.06,flameY+flameH*.25);
+ ctx.bezierCurveTo(flameX+flameW*.62,flameY+flameH*.65,flameX+flameW*.53,flameY+flameH*.86,flameX+flameW*.48,flameY+flameH);
+ ctx.closePath();ctx.fill();
+ // Bright inner flame, narrower and faster.
+ ctx.fillStyle="#ff9a27";ctx.beginPath();
+ ctx.moveTo(flameX-flameW*.34,flameY+flameH);
+ ctx.bezierCurveTo(flameX-flameW*.40,flameY+flameH*.67,flameX-flameW*.12,flameY+flameH*.51,flameX-flameW*.08+Math.sin(phase+1)*flameW*.07,flameY+flameH*.28);
+ ctx.bezierCurveTo(flameX+flameW*.16,flameY+flameH*.45,flameX+flameW*.08,flameY+flameH*.62,flameX+flameW*.25+Math.sin(phase+2.5)*flameW*.05,flameY+flameH*.42);
+ ctx.bezierCurveTo(flameX+flameW*.40,flameY+flameH*.75,flameX+flameW*.30,flameY+flameH*.91,flameX+flameW*.34,flameY+flameH);
+ ctx.closePath();ctx.fill();
+ // Pale-hot core flickers at the base.
+ ctx.fillStyle="#ffe58a";ctx.beginPath();ctx.moveTo(flameX-flameW*.20,flameY+flameH*.94);
+ ctx.bezierCurveTo(flameX-flameW*.25,flameY+flameH*.72,flameX-flameW*.05,flameY+flameH*.63,flameX+Math.sin(phase*1.4)*flameW*.08,flameY+flameH*.48);
+ ctx.bezierCurveTo(flameX+flameW*.22,flameY+flameH*.70,flameX+flameW*.17,flameY+flameH*.84,flameX+flameW*.20,flameY+flameH*.94);
+ ctx.closePath();ctx.fill();
+ // Subtle heat shimmer just above the flame.
+ ctx.strokeStyle="rgba(255,188,93,.22)";ctx.lineWidth=2;
+ for(let i=0;i<3;i++){const hx=flameX+(i-1)*flameW*.25+Math.sin(phase+i)*4,hy=flameY-flameH*.10-i*5;
+ ctx.beginPath();ctx.moveTo(hx,hy+9);ctx.quadraticCurveTo(hx+Math.sin(phase+i*2)*7,hy,hx+Math.cos(phase+i)*5,hy-10);ctx.stroke()}
  // Smoke wisps rise above the DolaAI furnace asset.
  for(let i=0;i<5;i++){const sy=fy-H*.22-i*H*.045,sx=fx+Math.sin(t*.45+i)*12;ctx.fillStyle="rgba(155,150,151,"+(.055-i*.007)+")";ctx.beginPath();ctx.ellipse(sx,sy,12+i*5,18+i*5,.1,0,Math.PI*2);ctx.fill()}
  // DolaAI anvil asset, bottom-aligned on its work surface.
